@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>天樞・命理期權風控系統</title>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --card: #111827;
+    --border: #1f2d4a;
+    --gold: #c9a227;
+    --gold2: #f0c040;
+    --red: #ef4444;
+    --orange: #f97316;
+    --yellow: #eab308;
+    --green: #22c55e;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --accent: #3b82f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', 'PingFang TC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .header {
+    text-align: center;
+    padding: 30px 0 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .header h1 {
+    font-size: 2rem;
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 4px;
+  }
+  .header p { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .card h2 {
+    font-size: 0.85rem;
+    color: var(--gold);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* 輸入表單 */
+  .form-row { margin-bottom: 12px; }
+  label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 4px; }
+  select, input[type="number"] {
+    width: 100%;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 8px 10px;
+    font-size: 0.9rem;
+  }
+  select:focus, input:focus {
+    outline: none;
+    border-color: var(--gold);
+  }
+  .btn {
+    width: 100%;
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 1rem;
+    cursor: pointer;
+    letter-spacing: 2px;
+    margin-top: 4px;
+    transition: opacity 0.2s;
+  }
+  .btn:hover { opacity: 0.88; }
+
+  /* 分數儀錶盤 */
+  .score-display {
+    text-align: center;
+    padding: 20px 0;
+  }
+  .score-ring {
+    width: 130px;
+    height: 130px;
+    margin: 0 auto 12px;
+    position: relative;
+  }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring .score-num {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    font-weight: 700;
+  }
+  .score-ring .score-num span { font-size: 0.7rem; color: var(--muted); }
+  .level-badge {
+    display: inline-block;
+    padding: 4px 16px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .level-A { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid var(--green); }
+  .level-B { background: rgba(234,179,8,0.15); color: var(--yellow); border: 1px solid var(--yellow); }
+  .level-C { background: rgba(249,115,22,0.15); color: var(--orange); border: 1px solid var(--orange); }
+  .level-D { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid var(--red); }
+  .verdict-text { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+
+  /* 細分條 */
+  .breakdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 0.82rem;
+  }
+  .breakdown-label { width: 90px; color: var(--muted); flex-shrink: 0; }
+  .bar-wrap { flex: 1; background: #1e293b; border-radius: 4px; height: 8px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+  .bar-gold { background: linear-gradient(90deg, var(--gold), var(--gold2)); }
+  .bar-blue { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+  .bar-purple { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+  .breakdown-score { width: 36px; text-align: right; font-weight: 600; }
+
+  /* 倉位卡片 */
+  .position-item {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .position-item.danger { border-color: var(--red); background: rgba(239,68,68,0.05); }
+  .position-item.warning { border-color: var(--orange); background: rgba(249,115,22,0.05); }
+  .position-item.safe { border-color: #166534; background: rgba(34,197,94,0.05); }
+  .pos-header { display: flex; justify-content: space-between; align-items: center; }
+  .pos-ticker { font-weight: 700; font-size: 1rem; }
+  .pos-risk-badge {
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .badge-danger { background: rgba(239,68,68,0.2); color: var(--red); }
+  .badge-warning { background: rgba(249,115,22,0.2); color: var(--orange); }
+  .badge-safe { background: rgba(34,197,94,0.2); color: var(--green); }
+  .pos-detail { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
+
+  /* 建議框 */
+  .advice-box {
+    background: #0f172a;
+    border-radius: 8px;
+    padding: 16px;
+    font-size: 0.88rem;
+    line-height: 1.8;
+    min-height: 80px;
+    white-space: pre-line;
+  }
+
+  /* 哈爾濱進度 */
+  .harbin-section { margin-top: 12px; }
+  .harbin-label { font-size: 0.82rem; color: var(--muted); display: flex; justify-content: space-between; }
+  .harbin-bar { margin-top: 6px; background: #1e293b; border-radius: 6px; height: 12px; overflow: hidden; }
+  .harbin-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold2)); border-radius: 6px; transition: width 0.8s ease; }
+
+  .full-width { grid-column: 1 / -1; }
+  .timestamp { text-align: center; color: var(--muted); font-size: 0.75rem; margin-top: 20px; }
+
+  /* 奇門否決警告 */
+  .veto-alert {
+    background: rgba(239,68,68,0.1);
+    border: 1px solid var(--red);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: var(--red);
+    font-size: 0.88rem;
+    margin-bottom: 12px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>⚔ 天樞・命理期權風控系統</h1>
+  <p>八字 × 河洛理數 × 奇門遁甲 × Sell Put 風控 v1.1</p>
+</div>
+
+<div class="grid">
+
+  <!-- 命理輸入 -->
+  <div class="card">
+    <h2>🔮 今日命理資料輸入</h2>
+
+    <div class="form-row">
+      <label>河洛理數・流日卦</label>
+      <select id="heluo_gua">
+        <optgroup label="上上卦（85+）">
+          <option value="大有">大有</option>
+          <option value="泰">泰</option>
+          <option value="大畜">大畜</option>
+          <option value="益">益</option>
+          <option value="豐">豐</option>
+        </optgroup>
+        <optgroup label="中上卦（70-84）">
+          <option value="乾">乾</option>
+          <option value="同人">同人</option>
+          <option value="豫">豫</option>
+          <option value="臨">臨</option>
+          <option value="離">離</option>
+          <option value="大壯">大壯</option>
+          <option value="晉">晉</option>
+        </optgroup>
+        <optgroup label="中卦（50-69）">
+          <option value="坤">坤</option>
+          <option value="比">比</option>
+          <option value="小畜">小畜</option>
+          <option value="履">履</option>
+          <option value="謙">謙</option>
+          <option value="隨">隨</option>
+          <option value="觀">觀</option>
+          <option value="賁">賁</option>
+          <option value="復">復</option>
+          <option value="無妄">無妄</option>
+          <option value="需" selected>需</option>
+          <option value="師">師</option>
+          <option value="頤">頤</option>
+        </optgroup>
+        <optgroup label="下卦（20-49）">
+          <option value="屯">屯</option>
+          <option value="蒙">蒙</option>
+          <option value="訟">訟</option>
+          <option value="噬嗑">噬嗑</option>
+          <option value="蠱">蠱</option>
+          <option value="剝">剝</option>
+          <option value="大過">大過</option>
+          <option value="遯">遯</option>
+          <option value="睽">睽</option>
+          <option value="損">損</option>
+          <option value="困">困</option>
+        </optgroup>
+        <optgroup label="凶卦（≤20）">
+          <option value="否">否</option>
+          <option value="坎">坎</option>
+          <option value="明夷">明夷</option>
+          <option value="蹇">蹇</option>
+        </optgroup>
+      </select>
+    </div>
+
+    <div class="form-row">
+      <label>爻位（1-6）</label>
+      <select id="heluo_yao">
+        <option value="1">初爻（1）謹慎</option>
+        <option value="2">二爻（2）中正吉</option>
+        <option value="3" selected>三爻（3）多凶</option>
+        <option value="4">四爻（4）近君壓力</option>
+        <option value="5">五爻（5）君位最吉</option>
+        <option value="6">上爻（6）亢極收斂</option>
+      </select>
+    </div>
+
+    <div class="form-row">
+      <label>奇門遁甲・值符（九星）</label>
+      <select id="qimen_star">
+        <option value="天輔">天輔（85）文昌才能</option>
+        <option value="天心">天心（80）吉星</option>
+        <option value="天英">天英（75）光明</option>
+        <option value="天任">天任（70）穩健積累</option>
+        <option value="天禽">天禽（60）中宮穩健</option>
+        <option value="天沖">天沖（65）行動力</option>
+        <option value="天蓬">天蓬（40）貪狼謹慎</option>
+        <option value="天柱">天柱（30）破壞</option>
+        <option value="天芮" selected>天芮（20）病符凶</option>
+      </select>
+    </div>
+
+    <div class="form-row">
+      <label>奇門遁甲・值使（八門）</label>
+      <select id="qimen_door">
+        <option value="生門">生門（90）最吉開倉</option>
+        <option value="開門">開門（85）吉門新局</option>
+        <option value="景門">景門（70）文書分析</option>
+        <option value="休門">休門（55）休息</option>
+        <option value="兌">兌（75）</option>
+        <option value="姤">姤（55）</option>
+        <option value="傷門">傷門（40）謹慎</option>
+        <option value="驚門">驚門（35）波動大</option>
+        <option value="杜門" selected>杜門（20）閉塞禁操</option>
+        <option value="死門">死門（10）最凶</option>
+      </select>
+    </div>
+
+    <div class="form-row">
+      <label>金鎖銀匙</label>
+      <select id="jin_suo">
+        <option value="2312">2312・天空清澈（+20）</option>
+        <option value="2361" selected>2361・風吹海水動（-5）</option>
+        <option value="2211">2211・重重又重重（-10）</option>
+        <option value="2462">2462・四海塵埃起（-20）</option>
+      </select>
+    </div>
+
+    <button class="btn" onclick="calculate()">⚡ 啟動天樞推演</button>
+  </div>
+
+  <!-- 評分儀錶盤 -->
+  <div class="card">
+    <h2>📊 今日能量儀錶</h2>
+
+    <div id="veto_alert" class="veto-alert">
+      🚫 奇門雙凶否決：天芮+死門，今日禁止一切操作！
+    </div>
+
+    <div class="score-display">
+      <div class="score-ring">
+        <svg width="130" height="130" viewBox="0 0 130 130">
+          <circle cx="65" cy="65" r="54" fill="none" stroke="#1e293b" stroke-width="12"/>
+          <circle id="score_arc" cx="65" cy="65" r="54" fill="none"
+                  stroke="var(--gold)" stroke-width="12"
+                  stroke-dasharray="339.3" stroke-dashoffset="339.3"
+                  stroke-linecap="round"/>
+        </svg>
+        <div class="score-num">
+          <span id="score_num" style="font-size:2rem;color:var(--gold)">—</span>
+          <span>/100</span>
+        </div>
+      </div>
+
+      <div id="level_badge" class="level-badge level-C">等待輸入</div>
+      <div id="verdict_text" class="verdict-text">請填入命理資料後點擊推演</div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <div class="breakdown-item">
+        <div class="breakdown-label">八字（40%）</div>
+        <div class="bar-wrap"><div class="bar-fill bar-gold" id="bar_bazi" style="width:0%"></div></div>
+        <div class="breakdown-score" id="sc_bazi">—</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-label">河洛（35%）</div>
+        <div class="bar-wrap"><div class="bar-fill bar-blue" id="bar_heluo" style="width:0%"></div></div>
+        <div class="breakdown-score" id="sc_heluo">—</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-label">奇門（25%）</div>
+        <div class="bar-wrap"><div class="bar-fill bar-purple" id="bar_qimen" style="width:0%"></div></div>
+        <div class="breakdown-score" id="sc_qimen">—</div>
+      </div>
+    </div>
+
+    <div id="bazi_detail" style="font-size:0.78rem;color:var(--muted);margin-top:12px;"></div>
+  </div>
+
+  <!-- 倉位狀態（模擬） -->
+  <div class="card">
+    <h2>📈 期權倉位狀態</h2>
+    <div id="positions_container">
+      <div style="color:var(--muted);font-size:0.85rem;text-align:center;padding:20px;">
+        點擊推演後顯示倉位分析
+      </div>
+    </div>
+
+    <div class="harbin-section">
+      <div class="harbin-label">
+        <span>🏠 哈爾濱基金進度</span>
+        <span id="harbin_pct">—</span>
+      </div>
+      <div class="harbin-bar">
+        <div class="harbin-fill" id="harbin_fill" style="width:0%"></div>
+      </div>
+      <div style="font-size:0.75rem;color:var(--muted);margin-top:4px;text-align:right;" id="harbin_remain"></div>
+    </div>
+  </div>
+
+  <!-- 操作建議 -->
+  <div class="card">
+    <h2>⚔️ 融合戰術建議</h2>
+    <div class="advice-box" id="advice_box">等待命理推演…</div>
+  </div>
+
+</div>
+
+<div class="timestamp" id="ts"></div>
+
+<script>
+// ──────────── 玄學計算核心 ────────────
+
+const GUA_SCORE = {
+  '乾':85,'坤':60,'屯':45,'蒙':40,'需':55,'訟':30,'師':50,'比':65,
+  '小畜':70,'履':60,'泰':90,'否':20,'同人':80,'大有':95,'謙':65,'豫':75,
+  '隨':70,'蠱':35,'臨':75,'觀':55,'噬嗑':40,'賁':60,'剝':15,'復':70,
+  '無妄':65,'大畜':90,'頤':50,'大過':30,'坎':25,'離':80,'咸':75,'恆':70,
+  '遯':40,'大壯':85,'晉':80,'明夷':25,'家人':70,'睽':35,'蹇':20,'解':75,
+  '損':45,'益':85,'夬':60,'姤':55,'萃':65,'升':80,'困':15,'井':70,
+  '革':75,'鼎':50,'震':70,'艮':45,'漸':75,'歸妹':40,'豐':85,'旅':50,
+  '巽':60,'兌':75,'渙':55,'節':65,'中孚':80,'小過':35,'既濟':70,'未濟':55,
+};
+const YAO_MOD = {1:-10,2:15,3:-15,4:-5,5:20,6:-10};
+const JIN_SUO = {
+  '2312':20, '2361':-5, '2211':-10, '2462':-20
+};
+const QIMEN_STAR_SCORE = {
+  '天蓬':40,'天芮':20,'天沖':65,'天輔':85,'天禽':60,
+  '天心':80,'天柱':30,'天任':70,'天英':75
+};
+const QIMEN_DOOR_SCORE = {
+  '休門':55,'生門':90,'傷門':40,'杜門':20,'景門':70,
+  '死門':10,'驚門':35,'開門':85,'兌':75,'姤':55
+};
+
+// 八字計算（以 2000/01/07 甲子日為基準）
+const TIANGAN = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+const DIZHI   = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+const SHISHEN_DING = {
+  '甲':'正印','乙':'偏印','丙':'劫財','丁':'比肩','戊':'傷官',
+  '己':'食神','庚':'正財','辛':'偏財','壬':'正官','癸':'七殺'
+};
+const SHISHEN_SCORE = {
+  '比肩':10,'劫財':5,'食神':15,'傷官':8,'偏財':20,
+  '正財':15,'七殺':-15,'正官':-5,'偏印':12,'正印':18
+};
+const CANG_GAN = {
+  '子':['壬'],'丑':['己','癸','辛'],'寅':['甲','丙','戊'],'卯':['乙'],
+  '辰':['戊','乙','癸'],'巳':['丙','庚','戊'],'午':['丁','己'],
+  '未':['己','丁','乙'],'申':['庚','壬','戊'],'酉':['辛'],
+  '戌':['戊','辛','丁'],'亥':['壬','甲']
+};
+
+function getGanzhi(year, month, day) {
+  const base = new Date(2000, 0, 7);
+  const target = new Date(year, month - 1, day);
+  const diff = Math.round((target - base) / 86400000);
+  const idx = ((diff % 60) + 60) % 60;
+  return { tg: TIANGAN[idx % 10], dz: DIZHI[idx % 12] };
+}
+
+function calcBazi(year, month, day) {
+  const { tg, dz } = getGanzhi(year, month, day);
+  const shishen = SHISHEN_DING[tg] || '未知';
+  let score = 50 + (SHISHEN_SCORE[shishen] || 0);
+
+  // 地支藏干
+  const hidden = (CANG_GAN[dz] || []).map(h => {
+    const ss = SHISHEN_DING[h] || '';
+    score += (SHISHEN_SCORE[ss] || 0) * 0.3;
+    return ss ? `${h}(${ss})` : '';
+  }).filter(Boolean);
+
+  // 大運修正（2025-2031 水地比）
+  const dayunMod = (year >= 2025 && year <= 2031) ? -8 : 0;
+  score += dayunMod;
+  score = Math.max(0, Math.min(100, score));
+
+  return {
+    ganzhi: tg + dz, tg, dz, shishen, hidden,
+    dayunMod, score: Math.round(score * 10) / 10
+  };
+}
+
+function calcHeluo(gua, yao, jinSuo) {
+  const base = GUA_SCORE[gua] || 50;
+  const yaoMod = YAO_MOD[parseInt(yao)] || 0;
+  const jinMod = JIN_SUO[jinSuo] || 0;
+  const total = Math.max(0, Math.min(100, base + yaoMod + jinMod));
+  return { base, yaoMod, jinMod, total };
+}
+
+function calcQimen(star, door) {
+  const starScore = QIMEN_STAR_SCORE[star] || 50;
+  const doorScore = QIMEN_DOOR_SCORE[door] || 50;
+  let bonus = 0, combo = '';
+  if (star === '天輔' && door === '生門') { bonus = 15; combo = '才能展現，最佳開倉組合'; }
+  if (star === '天芮' && door === '死門') { bonus = -20; combo = '雙凶疊加，絕對禁止'; }
+  if (star === '天任' && door === '開門') { bonus = 10; combo = '穩健開始，適合月選'; }
+  const total = Math.max(0, Math.min(100, starScore * 0.45 + doorScore * 0.55 + bonus));
+  const veto = (star === '天芮' && door === '死門');
+  return { starScore, doorScore, bonus, combo, total, veto };
+}
+
+// 模擬倉位數據
+const POSITIONS = [
+  { ticker:'GOOG', strike:295, expiry:'2026-05-01', contracts:3, premium:8.75, income:2625 },
+  { ticker:'NVDA', strike:175, expiry:'2026-05-01', contracts:3, premium:6.25, income:1875 },
+];
+
+// 模擬市場價格（實際使用時接 API）
+const MOCK_PRICES = { GOOG: 299.5, NVDA: 175.46 };
+
+function getPositionStatus(pos) {
+  const price = MOCK_PRICES[pos.ticker] || pos.strike * 1.1;
+  const pct = ((price - pos.strike) / pos.strike) * 100;
+  let risk = 'safe', emoji = '✅';
+  if (pct < 0) { risk = 'danger'; emoji = '🚨'; }
+  else if (pct < 3) { risk = 'danger'; emoji = '🚨'; }
+  else if (pct < 5) { risk = 'warning'; emoji = '⚠️'; }
+  return { ...pos, price, pct, risk, emoji };
+}
+
+// ──────────── 主計算函數 ────────────
+
+function calculate() {
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
+
+  const bazi   = calcBazi(y, m, d);
+  const heluo  = calcHeluo(
+    document.getElementById('heluo_gua').value,
+    document.getElementById('heluo_yao').value,
+    document.getElementById('jin_suo').value
+  );
+  const qimen  = calcQimen(
+    document.getElementById('qimen_star').value,
+    document.getElementById('qimen_door').value
+  );
+
+  // 加權合成（0.4 + 0.35 + 0.25 = 1.0）
+  let composite = bazi.score * 0.4 + heluo.total * 0.35 + qimen.total * 0.25;
+  if (qimen.veto) composite = Math.min(composite, 25);
+  composite = Math.round(composite * 10) / 10;
+
+  // 等級判定
+  let level, verdict, color;
+  if (composite >= 75)      { level='A'; verdict='🟢 強力建議操作日'; color='#22c55e'; }
+  else if (composite >= 55) { level='B'; verdict='🟡 可操作但需謹慎'; color='#eab308'; }
+  else if (composite >= 35) { level='C'; verdict='🟠 建議觀望';       color='#f97316'; }
+  else                       { level='D'; verdict='🔴 禁止操作日';    color='#ef4444'; }
+
+  // 更新儀錶盤
+  const arc = document.getElementById('score_arc');
+  const circumference = 339.3;
+  arc.style.stroke = color;
+  arc.style.strokeDashoffset = circumference * (1 - composite / 100);
+
+  document.getElementById('score_num').textContent = composite;
+  document.getElementById('score_num').style.color = color;
+
+  const badge = document.getElementById('level_badge');
+  badge.textContent = `等級 ${level}`;
+  badge.className = `level-badge level-${level}`;
+
+  document.getElementById('verdict_text').textContent = verdict;
+
+  // 分項分數條
+  document.getElementById('bar_bazi').style.width  = bazi.score + '%';
+  document.getElementById('bar_heluo').style.width = heluo.total + '%';
+  document.getElementById('bar_qimen').style.width = qimen.total + '%';
+  document.getElementById('sc_bazi').textContent   = bazi.score;
+  document.getElementById('sc_heluo').textContent  = heluo.total.toFixed(1);
+  document.getElementById('sc_qimen').textContent  = qimen.total.toFixed(1);
+
+  const dayunTag = bazi.dayunMod < 0
+    ? `<br>⚠️ 大運水地比修正：${bazi.dayunMod}分`
+    : '';
+  document.getElementById('bazi_detail').innerHTML =
+    `今日干支：${bazi.ganzhi}｜十神：${bazi.shishen}${dayunTag}`;
+
+  // 奇門否決警告
+  document.getElementById('veto_alert').style.display = qimen.veto ? 'block' : 'none';
+
+  // 倉位
+  const hasDanger = renderPositions();
+
+  // 哈爾濱基金
+  const current = 6647.51, target = 8000;
+  const pct = (current / target * 100).toFixed(1);
+  document.getElementById('harbin_pct').textContent = `$${current.toFixed(0)} / $${target} (${pct}%)`;
+  document.getElementById('harbin_fill').style.width = pct + '%';
+  document.getElementById('harbin_remain').textContent = `還差 $${(target - current).toFixed(2)}`;
+
+  // 戰術建議
+  generateAdvice(level, composite, bazi, qimen, hasDanger);
+
+  document.getElementById('ts').textContent =
+    `⏱ 推演時間：${now.toLocaleString('zh-TW')}`;
+}
+
+function renderPositions() {
+  let hasDanger = false;
+  const container = document.getElementById('positions_container');
+  container.innerHTML = '';
+
+  POSITIONS.forEach(pos => {
+    const s = getPositionStatus(pos);
+    if (s.risk !== 'safe') hasDanger = true;
+    const riskLabel = s.risk === 'danger' ? '危險' : s.risk === 'warning' ? '注意' : '安全';
+    const badgeClass = `badge-${s.risk}`;
+    container.innerHTML += `
+      <div class="position-item ${s.risk}">
+        <div class="pos-header">
+          <span class="pos-ticker">${s.emoji} ${s.ticker}</span>
+          <span class="pos-risk-badge ${badgeClass}">Sell PUT ${riskLabel}</span>
+        </div>
+        <div class="pos-detail">
+          現價 $${s.price.toFixed(2)} ｜行權 $${s.strike}
+          ｜距離 ${s.pct >= 0 ? '+' : ''}${s.pct.toFixed(1)}%
+          ｜到期 ${s.expiry}
+        </div>
+      </div>`;
+  });
+
+  return hasDanger;
+}
+
+function generateAdvice(level, composite, bazi, qimen, hasDanger) {
+  let lines = [];
+
+  if (qimen.veto) {
+    lines.push('🚫 奇門雙凶（天芮+死門）強制否決');
+    lines.push('今日絕對禁止一切交易操作。');
+    lines.push('閉上電腦，去找壯壯聊天。');
+  } else if (level === 'D') {
+    lines.push('🔴 命理禁操日（強制休息）');
+    lines.push('今日命理能量極低，禁止任何操作。');
+    if (hasDanger) lines.push('⚠️ 倉位有警訊，等明日再處理。');
+  } else if (level === 'C' && hasDanger) {
+    lines.push('🟠 命理觀望日 × 倉位警訊');
+    lines.push('僅允許損控性平倉，不開新倉。');
+    lines.push('優先 Rolling 最接近行權價的部位。');
+  } else if (['A','B'].includes(level) && hasDanger) {
+    lines.push('🟡 命理可操作 × 危險倉位待處理');
+    lines.push('先 Rolling 或平倉危險部位，再評估機會。');
+    lines.push('建議將危險倉位 Rolling Out 至少 30-45 天。');
+  } else if (level === 'A' && !hasDanger) {
+    lines.push('🟢 命理強力操作日 × 倉位安全');
+    lines.push('可主動評估新 Sell Put 機會。');
+    lines.push('FOMC 前 1 週禁止新開，其餘可正常操作。');
+    if (qimen.combo) lines.push(`✨ 奇門加成：${qimen.combo}`);
+  } else if (level === 'B' && !hasDanger) {
+    lines.push('🟡 命理謹慎操作日 × 倉位安全');
+    lines.push('維持現有倉位，不主動新開。');
+    lines.push('等待更佳命理窗口（A級）再行動。');
+  }
+
+  lines.push('');
+  lines.push(`📊 今日綜合分數：${composite}/100`);
+  if (bazi.dayunMod < 0) {
+    lines.push('⚠️ 大運水地比期間（2025-2031）');
+    lines.push('   整體風控降一級，嚴控部位規模。');
+  }
+
+  document.getElementById('advice_box').textContent = lines.join('\n');
+}
+
+// 初始化時自動計算
+window.onload = calculate;
+</script>
+
+</body>
+</html>
