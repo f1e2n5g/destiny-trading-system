@@ -7,13 +7,17 @@
 import schedule
 import time
 import logging
+from pathlib import Path
 from main import run_daily_report
+
+OUTPUT_DIR = Path('output')
+OUTPUT_DIR.mkdir(exist_ok=True)
 
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s [%(levelname)s] %(message)s',
     handlers=[
-        logging.FileHandler('output/scheduler.log', encoding='utf-8'),
+        logging.FileHandler(OUTPUT_DIR / 'scheduler.log', encoding='utf-8'),
         logging.StreamHandler()
     ]
 )

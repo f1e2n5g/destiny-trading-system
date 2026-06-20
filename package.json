@@ -1,0 +1,15 @@
+{
+  "name": "destiny-trading-system",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler pages dev web",
+    "deploy:pages": "wrangler pages deploy web --project-name destiny-trading-system --branch main --commit-dirty=true",
+    "deploy:snapshot": "wrangler deploy --config wrangler.snapshot.jsonc",
+    "migrate:remote": "wrangler d1 migrations apply dts-config-db --remote",
+    "migrate:local": "wrangler d1 migrations apply dts-config-db --local"
+  },
+  "devDependencies": {
+    "wrangler": "latest"
+  }
+}

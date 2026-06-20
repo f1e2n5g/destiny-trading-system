@@ -1,0 +1,43 @@
+{
+  "private_user": {
+    "name": "Your Name",
+    "birth": {
+      "year": 1998,
+      "month": 3,
+      "day": 31,
+      "hour": 10,
+      "minute": 30,
+      "location": "Your City"
+    },
+    "bazi": {
+      "year_gz": "戊寅",
+      "month_gz": "乙卯",
+      "day_gz": "丁丑",
+      "hour_gz": "乙巳",
+      "day_master": "丁",
+      "element": "火",
+      "favorable": ["木", "火"],
+      "unfavorable": ["水", "土"],
+      "current_dayun": "水地比",
+      "dayun_start": 2025,
+      "dayun_end": 2031
+    }
+  },
+  "options": {
+    "platform": "Your Broker",
+    "positions": [
+      {
+        "ticker": "GOOG",
+        "type": "PUT",
+        "strike": 295,
+        "expiry": "2026-05-01",
+        "contracts": 1,
+        "premium": 8.75,
+        "open_income": 875
+      }
+    ],
+    "danger_pct": 3.0,
+    "warning_pct": 5.0,
+    "stop_loss_pct": 50.0
+  }
+}

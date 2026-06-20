@@ -1,0 +1,25 @@
+{
+  "name": "dts-snapshot-worker",
+  "main": "./workers/snapshot.js",
+  "compatibility_date": "2026-06-20",
+  "vars": {
+    "ADMIN_EMAILS": "f1e2n5g@gmail.com"
+  },
+  "triggers": {
+    "crons": ["30 7 * * *"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dts-config-db",
+      "database_id": "d37df614-925f-47e3-8327-9869d77010fc",
+      "migrations_dir": "./migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "SNAPSHOTS",
+      "bucket_name": "dts-snapshots"
+    }
+  ]
+}

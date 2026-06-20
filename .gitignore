@@ -1,4 +1,7 @@
 .env
+data/profile.local.json
+.wrangler/
+worker-configuration.d.ts
 __pycache__/
 *.pyc
 *.pyo

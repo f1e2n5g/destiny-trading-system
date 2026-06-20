@@ -1,11 +1,11 @@
 """
 命理+市場數據融合模組 v1.1
 把命理分數和期權倉位狀態整合成最終建議
-改進：讀取 config 中的哈爾濱基金設定、補充 stop-loss 警報
+改進：讀取 config 中的資金目標設定、補充 stop-loss 警報
 """
 
 import yfinance as yf
-from config import HARBIN_CURRENT, HARBIN_TARGET, PROFILE
+from config import GOAL_CURRENT, GOAL_TARGET, PROFILE
 
 def get_market_status(positions: list) -> list:
     """取得所有倉位的即時市場狀態"""
@@ -122,13 +122,13 @@ def generate_advice(destiny_score: dict, market_data: list) -> str:
         lines.append("🟡 【命理謹慎操作日 × 倉位安全】")
         lines.append("維持現有倉位，等待更佳命理窗口。")
 
-    # 哈爾濱基金進度（從 config 讀取，不再硬碼）
-    harbin_pct = HARBIN_CURRENT / HARBIN_TARGET * 100
-    remaining  = HARBIN_TARGET - HARBIN_CURRENT
+    # 資金目標進度（從 config 讀取，不再硬碼）
+    goal_pct = GOAL_CURRENT / GOAL_TARGET * 100
+    remaining = GOAL_TARGET - GOAL_CURRENT
     lines.append("")
     lines.append(
-        f"🏠 哈爾濱基金：{HARBIN_CURRENT:.0f}/{HARBIN_TARGET:.0f} "
-        f"({harbin_pct:.1f}%) ｜還差 ${remaining:.2f}"
+        f"🏠 目標資金：{GOAL_CURRENT:.0f}/{GOAL_TARGET:.0f} "
+        f"({goal_pct:.1f}%) ｜還差 ${remaining:.2f}"
     )
 
     return "\n".join(lines)

@@ -3,676 +3,795 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>天樞・命理期權風控系統</title>
+<title>天樞・每日交易運勢｜不懂命理也能用</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0a0e1a;
-    --card: #111827;
-    --border: #1f2d4a;
-    --gold: #c9a227;
-    --gold2: #f0c040;
+    --bg: #070b16;
+    --bg2: #0d1426;
+    --card: rgba(20, 28, 48, 0.72);
+    --card-solid: #111a2e;
+    --card2: #0c1322;
+    --border: rgba(124, 152, 214, 0.16);
+    --border-strong: rgba(124, 152, 214, 0.32);
+    --gold: #d4af37;
+    --gold2: #f5d76e;
     --red: #ef4444;
     --orange: #f97316;
     --yellow: #eab308;
-    --green: #22c55e;
-    --text: #e2e8f0;
-    --muted: #64748b;
-    --accent: #3b82f6;
+    --green: #34d399;
+    --text: #e8eefc;
+    --muted: #8a97b8;
+    --faint: #5b688a;
+    --accent: #7c8df0;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
   body {
-    font-family: 'Segoe UI', 'PingFang TC', sans-serif;
-    background: var(--bg);
+    font-family: 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
     color: var(--text);
     min-height: 100vh;
-    padding: 20px;
+    padding: 20px 16px 48px;
+    line-height: 1.55;
+    background:
+      radial-gradient(900px 520px at 50% -8%, rgba(78, 104, 196, 0.22), transparent 60%),
+      radial-gradient(700px 500px at 90% 10%, rgba(212, 175, 55, 0.08), transparent 55%),
+      linear-gradient(180deg, var(--bg2) 0%, var(--bg) 60%);
+    background-attachment: fixed;
   }
-  .header {
-    text-align: center;
-    padding: 30px 0 20px;
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 24px;
-  }
-  .header h1 {
-    font-size: 2rem;
-    background: linear-gradient(135deg, var(--gold), var(--gold2));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    letter-spacing: 4px;
-  }
-  .header p { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
+  /* 北斗星空背景 */
+  #stars { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.7; }
+  .wrap { max-width: 940px; margin: 0 auto; }
 
-  .grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    max-width: 960px;
-    margin: 0 auto;
+  .header { text-align: center; padding: 28px 0 22px; }
+  .header .crest { font-size: 1.4rem; letter-spacing: 6px; color: var(--gold); opacity: .85; margin-bottom: 6px; }
+  .header h1 {
+    font-family: 'Noto Serif TC', serif; font-weight: 700;
+    font-size: clamp(1.7rem, 5vw, 2.3rem); letter-spacing: 4px;
+    background: linear-gradient(135deg, #fff 0%, var(--gold2) 45%, var(--gold) 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
   }
-  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  .header p { color: var(--muted); font-size: 0.88rem; margin-top: 10px; }
 
   .card {
     background: var(--card);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px;
-  }
-  .card h2 {
-    font-size: 0.85rem;
-    color: var(--gold);
-    letter-spacing: 2px;
-    text-transform: uppercase;
+    border-radius: 18px;
+    padding: 22px;
     margin-bottom: 16px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    box-shadow: 0 18px 40px -28px rgba(0,0,0,0.9);
+    animation: rise .5s ease both;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .card h2 {
+    font-size: 0.74rem; color: var(--gold); letter-spacing: 2px;
+    text-transform: uppercase; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
   }
 
-  /* 輸入表單 */
-  .form-row { margin-bottom: 12px; }
-  label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 4px; }
-  select, input[type="number"] {
-    width: 100%;
-    background: #0f172a;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    color: var(--text);
-    padding: 8px 10px;
-    font-size: 0.9rem;
+  /* ── 簡易輸入列 ── */
+  .ask-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+  .ask-row .field { flex: 1; min-width: 150px; }
+  label { font-size: 0.76rem; color: var(--muted); display: block; margin-bottom: 6px; }
+  input[type="date"], select {
+    width: 100%; background: var(--card2); border: 1px solid var(--border-strong);
+    border-radius: 10px; color: var(--text); padding: 12px 13px; font-size: 0.95rem;
+    transition: border-color .2s, box-shadow .2s;
   }
-  select:focus, input:focus {
-    outline: none;
-    border-color: var(--gold);
+  input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,175,55,0.14); }
+  .quick-dates { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .chip {
+    background: var(--card2); border: 1px solid var(--border-strong); color: var(--muted);
+    border-radius: 999px; padding: 7px 15px; font-size: 0.8rem; cursor: pointer;
+    transition: all .18s;
   }
+  .chip:hover { color: var(--text); border-color: var(--gold); }
   .btn {
-    width: 100%;
-    background: linear-gradient(135deg, #7c3aed, #4f46e5);
-    color: white;
-    border: none;
-    border-radius: 8px;
-    padding: 12px;
-    font-size: 1rem;
-    cursor: pointer;
-    letter-spacing: 2px;
-    margin-top: 4px;
-    transition: opacity 0.2s;
+    background: linear-gradient(135deg, var(--gold), #b8932e);
+    color: #1a1407; border: none; border-radius: 12px; padding: 13px 24px;
+    font-size: 1rem; font-weight: 700; cursor: pointer; letter-spacing: 1px; white-space: nowrap;
+    box-shadow: 0 10px 24px -12px rgba(212,175,55,0.7);
+    transition: transform .12s, box-shadow .2s, opacity .2s;
   }
-  .btn:hover { opacity: 0.88; }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 14px 30px -12px rgba(212,175,55,0.8); }
+  .btn:active { transform: translateY(0); }
+  .btn.full { width: 100%; margin-top: 4px; }
+  .btn.ghost { background: linear-gradient(135deg, #273350, #1b2742); color: var(--text); box-shadow: none; border: 1px solid var(--border-strong); }
 
-  /* 分數儀錶盤 */
-  .score-display {
-    text-align: center;
-    padding: 20px 0;
+  /* ── 結果：白話結論（HERO） ── */
+  .hero { position: relative; overflow: hidden; }
+  .hero::before {
+    content: ''; position: absolute; width: 360px; height: 360px; right: -120px; top: -160px;
+    background: radial-gradient(circle, var(--glow, rgba(212,175,55,.18)), transparent 70%);
+    pointer-events: none; transition: background .5s;
   }
-  .score-ring {
-    width: 130px;
-    height: 130px;
-    margin: 0 auto 12px;
-    position: relative;
+  .verdict { display: flex; gap: 26px; align-items: center; flex-wrap: wrap; position: relative; }
+  .gauge { width: 150px; height: 150px; position: relative; flex-shrink: 0; filter: drop-shadow(0 0 14px rgba(212,175,55,.18)); }
+  .gauge svg { transform: rotate(-90deg); }
+  .gauge .score-num {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; font-weight: 800;
   }
-  .score-ring svg { transform: rotate(-90deg); }
-  .score-ring .score-num {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: 2rem;
-    font-weight: 700;
-  }
-  .score-ring .score-num span { font-size: 0.7rem; color: var(--muted); }
-  .level-badge {
-    display: inline-block;
-    padding: 4px 16px;
-    border-radius: 20px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    margin-bottom: 8px;
-  }
-  .level-A { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid var(--green); }
-  .level-B { background: rgba(234,179,8,0.15); color: var(--yellow); border: 1px solid var(--yellow); }
-  .level-C { background: rgba(249,115,22,0.15); color: var(--orange); border: 1px solid var(--orange); }
-  .level-D { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid var(--red); }
-  .verdict-text { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
-
-  /* 細分條 */
-  .breakdown-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 10px;
-    font-size: 0.82rem;
-  }
-  .breakdown-label { width: 90px; color: var(--muted); flex-shrink: 0; }
-  .bar-wrap { flex: 1; background: #1e293b; border-radius: 4px; height: 8px; overflow: hidden; }
-  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
-  .bar-gold { background: linear-gradient(90deg, var(--gold), var(--gold2)); }
-  .bar-blue { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
-  .bar-purple { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
-  .breakdown-score { width: 36px; text-align: right; font-weight: 600; }
-
-  /* 倉位卡片 */
-  .position-item {
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 12px;
-    margin-bottom: 10px;
-  }
-  .position-item.danger { border-color: var(--red); background: rgba(239,68,68,0.05); }
-  .position-item.warning { border-color: var(--orange); background: rgba(249,115,22,0.05); }
-  .position-item.safe { border-color: #166534; background: rgba(34,197,94,0.05); }
-  .pos-header { display: flex; justify-content: space-between; align-items: center; }
-  .pos-ticker { font-weight: 700; font-size: 1rem; }
-  .pos-risk-badge {
-    font-size: 0.72rem;
-    padding: 2px 8px;
-    border-radius: 10px;
-  }
-  .badge-danger { background: rgba(239,68,68,0.2); color: var(--red); }
-  .badge-warning { background: rgba(249,115,22,0.2); color: var(--orange); }
-  .badge-safe { background: rgba(34,197,94,0.2); color: var(--green); }
-  .pos-detail { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
-
-  /* 建議框 */
-  .advice-box {
-    background: #0f172a;
-    border-radius: 8px;
-    padding: 16px;
-    font-size: 0.88rem;
-    line-height: 1.8;
-    min-height: 80px;
-    white-space: pre-line;
+  .gauge .score-num #score_num { font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .gauge .score-num small { font-size: 0.62rem; color: var(--muted); font-weight: 500; margin-top: 4px; letter-spacing: 1px; }
+  .verdict-main { flex: 1; min-width: 230px; }
+  .headline { font-family: 'Noto Serif TC', serif; font-size: clamp(1.4rem, 4.4vw, 1.7rem); font-weight: 700; margin-bottom: 8px; }
+  .tone-good { color: var(--green); }
+  .tone-ok   { color: var(--gold2); }
+  .tone-warn { color: var(--orange); }
+  .tone-bad  { color: var(--red); }
+  .todo-line { font-size: 0.96rem; color: var(--text); opacity: .92; }
+  .level-pill {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; font-weight: 600;
+    padding: 5px 14px; border-radius: 999px; margin-top: 12px;
+    border: 1px solid currentColor; background: rgba(255,255,255,0.03);
   }
 
-  /* 哈爾濱進度 */
-  .harbin-section { margin-top: 12px; }
-  .harbin-label { font-size: 0.82rem; color: var(--muted); display: flex; justify-content: space-between; }
-  .harbin-bar { margin-top: 6px; background: #1e293b; border-radius: 6px; height: 12px; overflow: hidden; }
-  .harbin-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold2)); border-radius: 6px; transition: width 0.8s ease; }
-
-  .full-width { grid-column: 1 / -1; }
-  .timestamp { text-align: center; color: var(--muted); font-size: 0.75rem; margin-top: 20px; }
-
-  /* 奇門否決警告 */
-  .veto-alert {
-    background: rgba(239,68,68,0.1);
-    border: 1px solid var(--red);
-    border-radius: 8px;
-    padding: 12px 16px;
-    color: var(--red);
-    font-size: 0.88rem;
-    margin-bottom: 12px;
+  .risk-banner {
+    margin-top: 16px; padding: 13px 16px; border-radius: 12px; font-size: 0.88rem;
+    background: rgba(239,68,68,0.09); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5;
     display: none;
   }
+  .risk-banner.show { display: block; }
+  .risk-banner div { margin: 2px 0; }
+
+  /* ── 三大原因（白話） ── */
+  .reasons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; margin-top: 20px; }
+  @media (max-width: 640px) { .reasons { grid-template-columns: 1fr; } }
+  .reason {
+    background: linear-gradient(180deg, rgba(255,255,255,0.025), transparent);
+    border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+    transition: border-color .2s, transform .2s;
+  }
+  .reason:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+  .reason .r-top { display: flex; justify-content: space-between; align-items: center; }
+  .reason .r-name { font-size: 0.92rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .reason .r-level { font-size: 0.8rem; font-weight: 800; }
+  .reason .r-bar { height: 7px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; margin: 11px 0; }
+  .reason .r-fill { height: 100%; border-radius: 4px; width: 0; transition: width .9s cubic-bezier(.2,.8,.2,1); }
+  .reason .r-text { font-size: 0.82rem; color: var(--text); opacity: .82; }
+  .reason .r-hint { font-size: 0.72rem; color: var(--faint); margin-top: 5px; }
+
+  /* ── 倉位編輯器 ── */
+  .pos-editor { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .pos-edit-row {
+    display: grid; grid-template-columns: 1.1fr 1.2fr 1fr 1.2fr 0.7fr auto; gap: 8px; align-items: center;
+    background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 8px;
+  }
+  .pos-edit-row input {
+    width: 100%; background: transparent; border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); padding: 8px 9px; font-size: 0.82rem;
+  }
+  .pos-edit-row input:focus { outline: none; border-color: var(--gold); }
+  .pos-edit-row .del-btn {
+    background: rgba(239,68,68,0.12); color: var(--red); border: 1px solid rgba(239,68,68,0.35);
+    border-radius: 8px; width: 30px; height: 30px; cursor: pointer; font-size: 0.85rem; line-height: 1;
+  }
+  .pos-edit-row .del-btn:hover { background: rgba(239,68,68,0.22); }
+  .pos-edit-head { display: grid; grid-template-columns: 1.1fr 1.2fr 1fr 1.2fr 0.7fr auto; gap: 8px; padding: 0 8px; font-size: 0.68rem; color: var(--faint); }
+  @media (max-width: 640px) {
+    .pos-edit-row, .pos-edit-head { grid-template-columns: 1fr 1fr; }
+    .pos-edit-head { display: none; }
+    .pos-edit-row .del-btn { grid-column: 2; justify-self: end; }
+  }
+  .pos-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+
+  /* ── 倉位 ── */
+  .position-item { border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 10px; transition: border-color .2s; }
+  .position-item.danger  { border-color: rgba(239,68,68,.5);  background: rgba(239,68,68,0.05); }
+  .position-item.warning { border-color: rgba(249,115,22,.5); background: rgba(249,115,22,0.05); }
+  .position-item.safe    { border-color: rgba(52,211,153,.3); background: rgba(52,211,153,0.04); }
+  .pos-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .pos-ticker { font-weight: 700; }
+  .pos-risk-badge { font-size: 0.72rem; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .badge-danger  { background: rgba(239,68,68,0.18);  color: var(--red); }
+  .badge-warning { background: rgba(249,115,22,0.18); color: var(--orange); }
+  .badge-safe    { background: rgba(52,211,153,0.16); color: var(--green); }
+  .pos-detail { font-size: 0.78rem; color: var(--muted); margin-top: 7px; }
+
+  .goal-section { margin-top: 8px; }
+  .goal-label { font-size: 0.82rem; color: var(--muted); display: flex; justify-content: space-between; }
+  .goal-bar { margin-top: 8px; background: rgba(255,255,255,0.06); border-radius: 999px; height: 12px; overflow: hidden; }
+  .goal-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold2)); border-radius: 999px; width: 0; transition: width 1s cubic-bezier(.2,.8,.2,1); }
+
+  /* ── 進階區 ── */
+  details.advanced { background: var(--card); backdrop-filter: blur(14px); border: 1px solid var(--border); border-radius: 18px; padding: 4px 22px; margin-bottom: 16px; }
+  details.advanced > summary {
+    cursor: pointer; padding: 16px 0; font-size: 0.85rem; color: var(--gold);
+    letter-spacing: 1px; list-style: none; display: flex; align-items: center; gap: 9px;
+  }
+  details.advanced > summary::-webkit-details-marker { display: none; }
+  details.advanced > summary::before { content: '✦'; font-size: .8rem; transition: transform .25s; }
+  details.advanced[open] > summary::before { transform: rotate(180deg); }
+  .advanced-body { padding: 8px 0 20px; }
+  .derived-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; margin-bottom: 20px; }
+  @media (max-width: 640px) { .derived-grid { grid-template-columns: 1fr; } }
+  .derived-grid .d-item { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: 0.82rem; }
+  .derived-grid .d-item b { color: var(--gold2); font-weight: 600; }
+  .form-row { margin-bottom: 12px; }
+  .expert-note { font-size: 0.8rem; color: var(--muted); margin: 4px 0 16px; line-height: 1.6; }
+
+  .advice-box {
+    background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    font-size: 0.88rem; line-height: 1.85; white-space: pre-line; min-height: 60px;
+  }
+  .timestamp { text-align: center; color: var(--muted); font-size: 0.76rem; margin-top: 16px; }
+  .disclaimer { text-align: center; color: var(--faint); font-size: 0.73rem; margin-top: 26px; line-height: 1.7; }
+  .loading { color: var(--muted); font-size: 0.9rem; text-align: center; padding: 16px; }
+  .skeleton { display: inline-block; width: 1.2em; height: 1.2em; border: 2px solid var(--border-strong); border-top-color: var(--gold); border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -3px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
+<canvas id="stars"></canvas>
+<div class="wrap">
 
-<div class="header">
-  <h1>⚔ 天樞・命理期權風控系統</h1>
-  <p>八字 × 河洛理數 × 奇門遁甲 × Sell Put 風控 v1.1</p>
-</div>
-
-<div class="grid">
-
-  <!-- 命理輸入 -->
-  <div class="card">
-    <h2>🔮 今日命理資料輸入</h2>
-
-    <div class="form-row">
-      <label>河洛理數・流日卦</label>
-      <select id="heluo_gua">
-        <optgroup label="上上卦（85+）">
-          <option value="大有">大有</option>
-          <option value="泰">泰</option>
-          <option value="大畜">大畜</option>
-          <option value="益">益</option>
-          <option value="豐">豐</option>
-        </optgroup>
-        <optgroup label="中上卦（70-84）">
-          <option value="乾">乾</option>
-          <option value="同人">同人</option>
-          <option value="豫">豫</option>
-          <option value="臨">臨</option>
-          <option value="離">離</option>
-          <option value="大壯">大壯</option>
-          <option value="晉">晉</option>
-        </optgroup>
-        <optgroup label="中卦（50-69）">
-          <option value="坤">坤</option>
-          <option value="比">比</option>
-          <option value="小畜">小畜</option>
-          <option value="履">履</option>
-          <option value="謙">謙</option>
-          <option value="隨">隨</option>
-          <option value="觀">觀</option>
-          <option value="賁">賁</option>
-          <option value="復">復</option>
-          <option value="無妄">無妄</option>
-          <option value="需" selected>需</option>
-          <option value="師">師</option>
-          <option value="頤">頤</option>
-        </optgroup>
-        <optgroup label="下卦（20-49）">
-          <option value="屯">屯</option>
-          <option value="蒙">蒙</option>
-          <option value="訟">訟</option>
-          <option value="噬嗑">噬嗑</option>
-          <option value="蠱">蠱</option>
-          <option value="剝">剝</option>
-          <option value="大過">大過</option>
-          <option value="遯">遯</option>
-          <option value="睽">睽</option>
-          <option value="損">損</option>
-          <option value="困">困</option>
-        </optgroup>
-        <optgroup label="凶卦（≤20）">
-          <option value="否">否</option>
-          <option value="坎">坎</option>
-          <option value="明夷">明夷</option>
-          <option value="蹇">蹇</option>
-        </optgroup>
-      </select>
-    </div>
-
-    <div class="form-row">
-      <label>爻位（1-6）</label>
-      <select id="heluo_yao">
-        <option value="1">初爻（1）謹慎</option>
-        <option value="2">二爻（2）中正吉</option>
-        <option value="3" selected>三爻（3）多凶</option>
-        <option value="4">四爻（4）近君壓力</option>
-        <option value="5">五爻（5）君位最吉</option>
-        <option value="6">上爻（6）亢極收斂</option>
-      </select>
-    </div>
-
-    <div class="form-row">
-      <label>奇門遁甲・值符（九星）</label>
-      <select id="qimen_star">
-        <option value="天輔">天輔（85）文昌才能</option>
-        <option value="天心">天心（80）吉星</option>
-        <option value="天英">天英（75）光明</option>
-        <option value="天任">天任（70）穩健積累</option>
-        <option value="天禽">天禽（60）中宮穩健</option>
-        <option value="天沖">天沖（65）行動力</option>
-        <option value="天蓬">天蓬（40）貪狼謹慎</option>
-        <option value="天柱">天柱（30）破壞</option>
-        <option value="天芮" selected>天芮（20）病符凶</option>
-      </select>
-    </div>
-
-    <div class="form-row">
-      <label>奇門遁甲・值使（八門）</label>
-      <select id="qimen_door">
-        <option value="生門">生門（90）最吉開倉</option>
-        <option value="開門">開門（85）吉門新局</option>
-        <option value="景門">景門（70）文書分析</option>
-        <option value="休門">休門（55）休息</option>
-        <option value="兌">兌（75）</option>
-        <option value="姤">姤（55）</option>
-        <option value="傷門">傷門（40）謹慎</option>
-        <option value="驚門">驚門（35）波動大</option>
-        <option value="杜門" selected>杜門（20）閉塞禁操</option>
-        <option value="死門">死門（10）最凶</option>
-      </select>
-    </div>
-
-    <div class="form-row">
-      <label>金鎖銀匙</label>
-      <select id="jin_suo">
-        <option value="2312">2312・天空清澈（+20）</option>
-        <option value="2361" selected>2361・風吹海水動（-5）</option>
-        <option value="2211">2211・重重又重重（-10）</option>
-        <option value="2462">2462・四海塵埃起（-20）</option>
-      </select>
-    </div>
-
-    <button class="btn" onclick="calculate()">⚡ 啟動天樞推演</button>
+  <div class="header">
+    <div class="crest">✦ 天樞 ✦</div>
+    <h1>每日交易運勢</h1>
+    <p>不懂八字命理也能用：選一個日期，就告訴你「今天適不適合操作」。</p>
   </div>
 
-  <!-- 評分儀錶盤 -->
+  <!-- ① 簡易輸入 -->
   <div class="card">
-    <h2>📊 今日能量儀錶</h2>
-
-    <div id="veto_alert" class="veto-alert">
-      🚫 奇門雙凶否決：天芮+死門，今日禁止一切操作！
+    <h2>📅 我想看哪一天？</h2>
+    <div class="ask-row">
+      <div class="field">
+        <label for="date_input">日期（預設今天）</label>
+        <input type="date" id="date_input">
+      </div>
+      <button class="btn" onclick="run()">🔮 查看運勢</button>
     </div>
+    <div class="quick-dates">
+      <span class="chip" onclick="setDate(0)">今天</span>
+      <span class="chip" onclick="setDate(1)">明天</span>
+      <span class="chip" onclick="setDate(-1)">昨天</span>
+      <span class="chip" onclick="setDate(7)">下週</span>
+    </div>
+  </div>
 
-    <div class="score-display">
-      <div class="score-ring">
-        <svg width="130" height="130" viewBox="0 0 130 130">
-          <circle cx="65" cy="65" r="54" fill="none" stroke="#1e293b" stroke-width="12"/>
-          <circle id="score_arc" cx="65" cy="65" r="54" fill="none"
+  <!-- ② 白話結論 -->
+  <div class="card hero" id="hero_card">
+    <h2>📊 今日結論</h2>
+    <div class="verdict">
+      <div class="gauge">
+        <svg width="150" height="150" viewBox="0 0 150 150">
+          <circle cx="75" cy="75" r="64" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="12"/>
+          <circle id="score_arc" cx="75" cy="75" r="64" fill="none"
                   stroke="var(--gold)" stroke-width="12"
-                  stroke-dasharray="339.3" stroke-dashoffset="339.3"
-                  stroke-linecap="round"/>
+                  stroke-dasharray="402.1" stroke-dashoffset="402.1" stroke-linecap="round"
+                  style="transition: stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1), stroke .5s;"/>
         </svg>
         <div class="score-num">
-          <span id="score_num" style="font-size:2rem;color:var(--gold)">—</span>
-          <span>/100</span>
+          <span id="score_num">—</span>
+          <small>分 / 100</small>
         </div>
       </div>
-
-      <div id="level_badge" class="level-badge level-C">等待輸入</div>
-      <div id="verdict_text" class="verdict-text">請填入命理資料後點擊推演</div>
-    </div>
-
-    <div style="margin-top:16px;">
-      <div class="breakdown-item">
-        <div class="breakdown-label">八字（40%）</div>
-        <div class="bar-wrap"><div class="bar-fill bar-gold" id="bar_bazi" style="width:0%"></div></div>
-        <div class="breakdown-score" id="sc_bazi">—</div>
-      </div>
-      <div class="breakdown-item">
-        <div class="breakdown-label">河洛（35%）</div>
-        <div class="bar-wrap"><div class="bar-fill bar-blue" id="bar_heluo" style="width:0%"></div></div>
-        <div class="breakdown-score" id="sc_heluo">—</div>
-      </div>
-      <div class="breakdown-item">
-        <div class="breakdown-label">奇門（25%）</div>
-        <div class="bar-wrap"><div class="bar-fill bar-purple" id="bar_qimen" style="width:0%"></div></div>
-        <div class="breakdown-score" id="sc_qimen">—</div>
+      <div class="verdict-main">
+        <div class="headline" id="headline">請選日期後按「查看運勢」</div>
+        <div class="todo-line" id="todo">系統會用白話告訴你今天該怎麼做。</div>
+        <span class="level-pill" id="level_pill" style="display:none"></span>
       </div>
     </div>
-
-    <div id="bazi_detail" style="font-size:0.78rem;color:var(--muted);margin-top:12px;"></div>
+    <div class="risk-banner" id="risk_banner"></div>
+    <div class="reasons" id="reasons"></div>
   </div>
 
-  <!-- 倉位狀態（模擬） -->
+  <!-- ③ 倉位（可自訂） -->
   <div class="card">
-    <h2>📈 期權倉位狀態</h2>
+    <h2>📈 我的倉位</h2>
+    <p class="expert-note" style="margin:-4px 0 14px">填入你的 Sell Put 部位，系統會用即時股價判斷風險。資料只存在你的瀏覽器，不會上傳。</p>
+    <div class="pos-editor" id="pos_editor"></div>
+    <div class="pos-actions">
+      <button class="chip" onclick="addPosition()">➕ 新增倉位</button>
+      <button class="btn" style="padding:7px 16px;font-size:0.82rem" onclick="reanalyze()">💾 套用並分析</button>
+      <button class="chip" onclick="loadDemoPositions()">↻ 載入示範</button>
+      <button class="chip" onclick="clearPositions()">🗑 清空</button>
+    </div>
     <div id="positions_container">
-      <div style="color:var(--muted);font-size:0.85rem;text-align:center;padding:20px;">
-        點擊推演後顯示倉位分析
-      </div>
+      <div class="loading">填入倉位後自動分析</div>
     </div>
-
-    <div class="harbin-section">
-      <div class="harbin-label">
-        <span>🏠 哈爾濱基金進度</span>
-        <span id="harbin_pct">—</span>
+    <div class="goal-section">
+      <div class="goal-label">
+        <span>🏠 目標資金進度</span>
+        <span id="goal_pct">—</span>
       </div>
-      <div class="harbin-bar">
-        <div class="harbin-fill" id="harbin_fill" style="width:0%"></div>
-      </div>
-      <div style="font-size:0.75rem;color:var(--muted);margin-top:4px;text-align:right;" id="harbin_remain"></div>
+      <div class="goal-bar"><div class="goal-fill" id="goal_fill"></div></div>
+      <div style="font-size:0.75rem;color:var(--muted);margin-top:5px;text-align:right;" id="goal_remain"></div>
     </div>
   </div>
 
-  <!-- 操作建議 -->
-  <div class="card">
-    <h2>⚔️ 融合戰術建議</h2>
-    <div class="advice-box" id="advice_box">等待命理推演…</div>
-  </div>
+  <!-- ④ 進階／命理細節 -->
+  <details class="advanced">
+    <summary>命理細節與專家模式（看得懂八字再點）</summary>
+    <div class="advanced-body">
+      <p class="expert-note">下面是系統依日期自動推算的命理參數。一般使用者不需要理會；若你懂命理，可手動覆蓋後重新計算。</p>
 
+      <div class="derived-grid" id="derived_grid"></div>
+
+      <div class="form-row">
+        <label>河洛理數・流日卦</label>
+        <select id="heluo_gua">
+          <optgroup label="上上卦（85+）">
+            <option value="大有">大有</option><option value="泰">泰</option><option value="大畜">大畜</option>
+            <option value="益">益</option><option value="豐">豐</option><option value="乾">乾</option>
+          </optgroup>
+          <optgroup label="中上卦（70-84）">
+            <option value="同人">同人</option><option value="豫">豫</option><option value="臨">臨</option>
+            <option value="離">離</option><option value="大壯">大壯</option><option value="晉">晉</option>
+            <option value="小畜">小畜</option><option value="隨">隨</option><option value="復">復</option>
+          </optgroup>
+          <optgroup label="中卦（50-69）">
+            <option value="坤">坤</option><option value="比">比</option><option value="履">履</option>
+            <option value="謙">謙</option><option value="觀">觀</option><option value="賁">賁</option>
+            <option value="無妄">無妄</option><option value="需">需</option><option value="師">師</option><option value="頤">頤</option>
+          </optgroup>
+          <optgroup label="下卦／凶卦（≤49）">
+            <option value="屯">屯</option><option value="蒙">蒙</option><option value="訟">訟</option>
+            <option value="噬嗑">噬嗑</option><option value="蠱">蠱</option><option value="剝">剝</option>
+            <option value="大過">大過</option><option value="遯">遯</option><option value="睽">睽</option>
+            <option value="損">損</option><option value="困">困</option><option value="否">否</option>
+            <option value="坎">坎</option><option value="明夷">明夷</option><option value="蹇">蹇</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>爻位（1-6）</label>
+        <select id="heluo_yao">
+          <option value="1">初爻（1）謹慎</option>
+          <option value="2">二爻（2）中正吉</option>
+          <option value="3">三爻（3）多凶</option>
+          <option value="4">四爻（4）近君壓力</option>
+          <option value="5">五爻（5）君位最吉</option>
+          <option value="6">上爻（6）亢極收斂</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>奇門遁甲・值符（九星）</label>
+        <select id="qimen_star">
+          <option value="天輔">天輔（85）文昌才能</option>
+          <option value="天心">天心（80）吉星</option>
+          <option value="天英">天英（75）光明</option>
+          <option value="天任">天任（70）穩健積累</option>
+          <option value="天禽">天禽（60）中宮穩健</option>
+          <option value="天沖">天沖（65）行動力</option>
+          <option value="天蓬">天蓬（40）貪狼謹慎</option>
+          <option value="天柱">天柱（30）破壞</option>
+          <option value="天芮">天芮（20）病符凶</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>奇門遁甲・值使（八門）</label>
+        <select id="qimen_door">
+          <option value="生門">生門（90）最吉開倉</option>
+          <option value="開門">開門（85）吉門新局</option>
+          <option value="景門">景門（70）文書分析</option>
+          <option value="休門">休門（55）休息</option>
+          <option value="兌">兌（75）</option>
+          <option value="姤">姤（55）</option>
+          <option value="傷門">傷門（40）謹慎</option>
+          <option value="驚門">驚門（35）波動大</option>
+          <option value="杜門">杜門（20）閉塞禁操</option>
+          <option value="死門">死門（10）最凶</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>金鎖銀匙</label>
+        <select id="jin_suo">
+          <option value="2312">2312・天空清澈（+20）</option>
+          <option value="2361">2361・風吹海水動（-5）</option>
+          <option value="2211">2211・重重又重重（-10）</option>
+          <option value="2462">2462・四海塵埃起（-20）</option>
+        </select>
+      </div>
+      <button class="btn full" onclick="run(true)">⚙️ 用我手動填的命理重新計算</button>
+      <button class="btn ghost full" style="margin-top:8px" onclick="resetExpert()">↺ 改回「依日期自動推算」</button>
+
+      <div style="margin-top:20px;">
+        <h2 style="margin-bottom:10px;">⚔️ 詳細戰術建議</h2>
+        <div class="advice-box" id="advice_box">等待推演…</div>
+      </div>
+    </div>
+  </details>
+
+  <div class="timestamp" id="ts"></div>
+  <div class="disclaimer">
+    本系統為個人研究與展示用途，<b>不構成投資建議</b>。命理參數依日期以確定性方式推算，僅作操作紀律輔助。<br>
+    期權與股票交易可能損失本金，請確認理解風險後再操作。
+  </div>
 </div>
 
-<div class="timestamp" id="ts"></div>
-
 <script>
-// ──────────── 玄學計算核心 ────────────
+// ──────────── 北斗星空背景 ────────────
+(function starfield() {
+  const cv = document.getElementById('stars');
+  const ctx = cv.getContext('2d');
+  let stars = [];
+  function resize() {
+    cv.width = innerWidth; cv.height = innerHeight;
+    const n = Math.min(120, Math.round(innerWidth * innerHeight / 14000));
+    stars = Array.from({ length: n }, () => ({
+      x: Math.random() * cv.width, y: Math.random() * cv.height,
+      r: Math.random() * 1.3 + 0.2, a: Math.random(), s: Math.random() * 0.015 + 0.003,
+    }));
+  }
+  function draw() {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    for (const st of stars) {
+      st.a += st.s; const tw = (Math.sin(st.a) + 1) / 2;
+      ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 7);
+      ctx.fillStyle = `rgba(${200 + tw * 55}, ${210 + tw * 40}, 255, ${0.15 + tw * 0.5})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  addEventListener('resize', resize); resize(); draw();
+})();
 
-const GUA_SCORE = {
-  '乾':85,'坤':60,'屯':45,'蒙':40,'需':55,'訟':30,'師':50,'比':65,
-  '小畜':70,'履':60,'泰':90,'否':20,'同人':80,'大有':95,'謙':65,'豫':75,
-  '隨':70,'蠱':35,'臨':75,'觀':55,'噬嗑':40,'賁':60,'剝':15,'復':70,
-  '無妄':65,'大畜':90,'頤':50,'大過':30,'坎':25,'離':80,'咸':75,'恆':70,
-  '遯':40,'大壯':85,'晉':80,'明夷':25,'家人':70,'睽':35,'蹇':20,'解':75,
-  '損':45,'益':85,'夬':60,'姤':55,'萃':65,'升':80,'困':15,'井':70,
-  '革':75,'鼎':50,'震':70,'艮':45,'漸':75,'歸妹':40,'豐':85,'旅':50,
-  '巽':60,'兌':75,'渙':55,'節':65,'中孚':80,'小過':35,'既濟':70,'未濟':55,
-};
-const YAO_MOD = {1:-10,2:15,3:-15,4:-5,5:20,6:-10};
-const JIN_SUO = {
-  '2312':20, '2361':-5, '2211':-10, '2462':-20
-};
-const QIMEN_STAR_SCORE = {
-  '天蓬':40,'天芮':20,'天沖':65,'天輔':85,'天禽':60,
-  '天心':80,'天柱':30,'天任':70,'天英':75
-};
-const QIMEN_DOOR_SCORE = {
-  '休門':55,'生門':90,'傷門':40,'杜門':20,'景門':70,
-  '死門':10,'驚門':35,'開門':85,'兌':75,'姤':55
-};
-
-// 八字計算（以 2000/01/07 甲子日為基準）
-const TIANGAN = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
-const DIZHI   = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
-const SHISHEN_DING = {
-  '甲':'正印','乙':'偏印','丙':'劫財','丁':'比肩','戊':'傷官',
-  '己':'食神','庚':'正財','辛':'偏財','壬':'正官','癸':'七殺'
-};
-const SHISHEN_SCORE = {
-  '比肩':10,'劫財':5,'食神':15,'傷官':8,'偏財':20,
-  '正財':15,'七殺':-15,'正官':-5,'偏印':12,'正印':18
-};
-const CANG_GAN = {
-  '子':['壬'],'丑':['己','癸','辛'],'寅':['甲','丙','戊'],'卯':['乙'],
-  '辰':['戊','乙','癸'],'巳':['丙','庚','戊'],'午':['丁','己'],
-  '未':['己','丁','乙'],'申':['庚','壬','戊'],'酉':['辛'],
-  '戌':['戊','辛','丁'],'亥':['壬','甲']
-};
-
-function getGanzhi(year, month, day) {
-  const base = new Date(2000, 0, 7);
-  const target = new Date(year, month - 1, day);
-  const diff = Math.round((target - base) / 86400000);
-  const idx = ((diff % 60) + 60) % 60;
-  return { tg: TIANGAN[idx % 10], dz: DIZHI[idx % 12] };
-}
-
-function calcBazi(year, month, day) {
-  const { tg, dz } = getGanzhi(year, month, day);
-  const shishen = SHISHEN_DING[tg] || '未知';
-  let score = 50 + (SHISHEN_SCORE[shishen] || 0);
-
-  // 地支藏干
-  const hidden = (CANG_GAN[dz] || []).map(h => {
-    const ss = SHISHEN_DING[h] || '';
-    score += (SHISHEN_SCORE[ss] || 0) * 0.3;
-    return ss ? `${h}(${ss})` : '';
-  }).filter(Boolean);
-
-  // 大運修正（2025-2031 水地比）
-  const dayunMod = (year >= 2025 && year <= 2031) ? -8 : 0;
-  score += dayunMod;
-  score = Math.max(0, Math.min(100, score));
-
-  return {
-    ganzhi: tg + dz, tg, dz, shishen, hidden,
-    dayunMod, score: Math.round(score * 10) / 10
-  };
-}
-
-function calcHeluo(gua, yao, jinSuo) {
-  const base = GUA_SCORE[gua] || 50;
-  const yaoMod = YAO_MOD[parseInt(yao)] || 0;
-  const jinMod = JIN_SUO[jinSuo] || 0;
-  const total = Math.max(0, Math.min(100, base + yaoMod + jinMod));
-  return { base, yaoMod, jinMod, total };
-}
-
-function calcQimen(star, door) {
-  const starScore = QIMEN_STAR_SCORE[star] || 50;
-  const doorScore = QIMEN_DOOR_SCORE[door] || 50;
-  let bonus = 0, combo = '';
-  if (star === '天輔' && door === '生門') { bonus = 15; combo = '才能展現，最佳開倉組合'; }
-  if (star === '天芮' && door === '死門') { bonus = -20; combo = '雙凶疊加，絕對禁止'; }
-  if (star === '天任' && door === '開門') { bonus = 10; combo = '穩健開始，適合月選'; }
-  const total = Math.max(0, Math.min(100, starScore * 0.45 + doorScore * 0.55 + bonus));
-  const veto = (star === '天芮' && door === '死門');
-  return { starScore, doorScore, bonus, combo, total, veto };
-}
-
-// 模擬倉位數據
-const POSITIONS = [
-  { ticker:'GOOG', strike:295, expiry:'2026-05-01', contracts:3, premium:8.75, income:2625 },
-  { ticker:'NVDA', strike:175, expiry:'2026-05-01', contracts:3, premium:6.25, income:1875 },
+// ──────────── 倉位（可自訂，存在 localStorage） ────────────
+const POS_KEY = 'dts_positions_v1';
+const DEMO_POSITIONS = [
+  { ticker:'2330', name:'台積電', strike:2300, expiry:'2026-05-01', contracts:1 },
+  { ticker:'NVDA', name:'NVIDIA', strike:175,  expiry:'2026-05-01', contracts:1 },
 ];
+const FALLBACK_PRICES = { '2330': 980, NVDA: 210.69 };
+const TONE_COLORS = { good:'#34d399', ok:'#f5d76e', warn:'#f97316', bad:'#ef4444' };
 
-// 模擬市場價格（實際使用時接 API）
-const MOCK_PRICES = { GOOG: 299.5, NVDA: 175.46 };
+let useExpertMeta = false;
+let lastScore = null;
 
-function getPositionStatus(pos) {
-  const price = MOCK_PRICES[pos.ticker] || pos.strike * 1.1;
-  const pct = ((price - pos.strike) / pos.strike) * 100;
-  let risk = 'safe', emoji = '✅';
-  if (pct < 0) { risk = 'danger'; emoji = '🚨'; }
-  else if (pct < 3) { risk = 'danger'; emoji = '🚨'; }
-  else if (pct < 5) { risk = 'warning'; emoji = '⚠️'; }
-  return { ...pos, price, pct, risk, emoji };
+let userHasCustomPositions = false;
+function loadPositions() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(POS_KEY));
+    if (Array.isArray(saved)) { userHasCustomPositions = true; return saved; }
+  } catch (_) { /* ignore */ }
+  return DEMO_POSITIONS.map(p => ({ ...p }));
+}
+let POSITIONS = loadPositions();
+
+function savePositions() {
+  userHasCustomPositions = true;
+  try { localStorage.setItem(POS_KEY, JSON.stringify(POSITIONS)); } catch (_) { /* ignore */ }
 }
 
-// ──────────── 主計算函數 ────────────
+function renderPosEditor() {
+  const box = document.getElementById('pos_editor');
+  if (!POSITIONS.length) {
+    box.innerHTML = '<div class="loading" style="padding:8px">尚無倉位，點「新增倉位」或「載入示範」。</div>';
+    return;
+  }
+  const head = `<div class="pos-edit-head">
+    <span>代號</span><span>名稱</span><span>行權價</span><span>到期日</span><span>口數</span><span></span></div>`;
+  box.innerHTML = head + POSITIONS.map((p, i) => `
+    <div class="pos-edit-row">
+      <input data-i="${i}" data-k="ticker"  value="${esc(p.ticker)}"  placeholder="2330 / NVDA">
+      <input data-i="${i}" data-k="name"    value="${esc(p.name||'')}" placeholder="名稱">
+      <input data-i="${i}" data-k="strike"  value="${esc(p.strike)}"  placeholder="行權價" inputmode="decimal">
+      <input data-i="${i}" data-k="expiry"  value="${esc(p.expiry||'')}" placeholder="2026-05-01" type="date">
+      <input data-i="${i}" data-k="contracts" value="${esc(p.contracts||1)}" placeholder="口數" inputmode="numeric">
+      <button class="del-btn" data-del="${i}" title="刪除">✕</button>
+    </div>`).join('');
+}
+function esc(v) { return String(v ?? '').replace(/"/g, '&quot;'); }
 
-function calculate() {
-  const now = new Date();
-  const y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
+function addPosition() {
+  POSITIONS.push({ ticker:'', name:'', strike:'', expiry:'', contracts:1 });
+  savePositions(); renderPosEditor();
+}
+function loadDemoPositions() {
+  POSITIONS = DEMO_POSITIONS.map(p => ({ ...p }));
+  savePositions(); renderPosEditor(); reanalyze();
+}
+function clearPositions() {
+  POSITIONS = [];
+  savePositions(); renderPosEditor(); reanalyze();
+}
 
-  const bazi   = calcBazi(y, m, d);
-  const heluo  = calcHeluo(
-    document.getElementById('heluo_gua').value,
-    document.getElementById('heluo_yao').value,
-    document.getElementById('jin_suo').value
-  );
-  const qimen  = calcQimen(
-    document.getElementById('qimen_star').value,
-    document.getElementById('qimen_door').value
-  );
+// 編輯器事件（委派）
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.dataset && t.dataset.i !== undefined && t.dataset.k) {
+    const i = +t.dataset.i, k = t.dataset.k;
+    POSITIONS[i][k] = (k === 'strike' || k === 'contracts') ? t.value : t.value;
+    savePositions();
+  }
+});
+document.addEventListener('click', (e) => {
+  const del = e.target.dataset && e.target.dataset.del;
+  if (del !== undefined && del !== false) {
+    POSITIONS.splice(+del, 1);
+    savePositions(); renderPosEditor(); reanalyze();
+  }
+});
 
-  // 加權合成（0.4 + 0.35 + 0.25 = 1.0）
-  let composite = bazi.score * 0.4 + heluo.total * 0.35 + qimen.total * 0.25;
-  if (qimen.veto) composite = Math.min(composite, 25);
-  composite = Math.round(composite * 10) / 10;
+function todayStr() {
+  const d = new Date();
+  const tz = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return tz.toISOString().slice(0, 10);
+}
+function setDate(deltaDays) {
+  const base = new Date();
+  base.setDate(base.getDate() + deltaDays);
+  const tz = new Date(base.getTime() - base.getTimezoneOffset() * 60000);
+  document.getElementById('date_input').value = tz.toISOString().slice(0, 10);
+  run(false);
+}
 
-  // 等級判定
-  let level, verdict, color;
-  if (composite >= 75)      { level='A'; verdict='🟢 強力建議操作日'; color='#22c55e'; }
-  else if (composite >= 55) { level='B'; verdict='🟡 可操作但需謹慎'; color='#eab308'; }
-  else if (composite >= 35) { level='C'; verdict='🟠 建議觀望';       color='#f97316'; }
-  else                       { level='D'; verdict='🔴 禁止操作日';    color='#ef4444'; }
+// ──────────── 呼叫評分 API ────────────
+async function fetchScore(date) {
+  const symbols = POSITIONS.map(p => String(p.ticker || '').trim()).filter(Boolean).join(',');
+  const params = new URLSearchParams({ date });
+  if (symbols) params.set('symbols', symbols);
+  if (useExpertMeta) {
+    params.set('heluo_gua',  val('heluo_gua'));
+    params.set('heluo_yao',  val('heluo_yao'));
+    params.set('qimen_star', val('qimen_star'));
+    params.set('qimen_door', val('qimen_door'));
+    params.set('jin_suo',    val('jin_suo'));
+  }
+  const resp = await fetch(`/api/score?${params}`, { headers: { accept: 'application/json' } });
+  const data = await resp.json();
+  if (!resp.ok || data.error) throw new Error(data.error || 'score failed');
+  return data;
+}
+const val = id => document.getElementById(id).value;
 
-  // 更新儀錶盤
-  const arc = document.getElementById('score_arc');
-  const circumference = 339.3;
-  arc.style.stroke = color;
-  arc.style.strokeDashoffset = circumference * (1 - composite / 100);
+async function fetchQuote(symbol) {
+  try {
+    const resp = await fetch(`/api/quote?symbol=${encodeURIComponent(symbol)}`, { headers: { accept: 'application/json' } });
+    const data = await resp.json();
+    if (!resp.ok || data.error) throw new Error(data.error || 'quote failed');
+    return data;
+  } catch (error) {
+    return { symbol, price: FALLBACK_PRICES[symbol] || null, source: 'fallback', error: error.message };
+  }
+}
 
-  document.getElementById('score_num').textContent = composite;
-  document.getElementById('score_num').style.color = color;
+// ──────────── 主流程 ────────────
+async function run(fromExpert = false) {
+  useExpertMeta = fromExpert;
+  const date = document.getElementById('date_input').value || todayStr();
 
-  const badge = document.getElementById('level_badge');
-  badge.textContent = `等級 ${level}`;
-  badge.className = `level-badge level-${level}`;
+  document.getElementById('headline').innerHTML = '<span class="skeleton"></span>計算中…';
+  document.getElementById('headline').className = 'headline';
+  document.getElementById('todo').textContent = '正在推算今日命理與倉位風險。';
 
-  document.getElementById('verdict_text').textContent = verdict;
+  let data;
+  try {
+    data = await fetchScore(date);
+  } catch (error) {
+    document.getElementById('headline').textContent = '讀取失敗';
+    document.getElementById('headline').className = 'headline tone-bad';
+    document.getElementById('todo').textContent = `評分 API 錯誤：${error.message}`;
+    return;
+  }
 
-  // 分項分數條
-  document.getElementById('bar_bazi').style.width  = bazi.score + '%';
-  document.getElementById('bar_heluo').style.width = heluo.total + '%';
-  document.getElementById('bar_qimen').style.width = qimen.total + '%';
-  document.getElementById('sc_bazi').textContent   = bazi.score;
-  document.getElementById('sc_heluo').textContent  = heluo.total.toFixed(1);
-  document.getElementById('sc_qimen').textContent  = qimen.total.toFixed(1);
+  const score = data.score;
+  lastScore = score;
 
-  const dayunTag = bazi.dayunMod < 0
-    ? `<br>⚠️ 大運水地比修正：${bazi.dayunMod}分`
-    : '';
-  document.getElementById('bazi_detail').innerHTML =
-    `今日干支：${bazi.ganzhi}｜十神：${bazi.shishen}${dayunTag}`;
+  // 訪客還沒自訂倉位時，採用後台（D1）設定的預設示範倉位
+  const serverPositions = data.market?.position_status;
+  if (!userHasCustomPositions && Array.isArray(serverPositions) && serverPositions.length) {
+    POSITIONS = serverPositions.map(p => ({
+      ticker: p.ticker, name: p.name || '', strike: p.strike,
+      expiry: p.expiry || '', contracts: p.contracts || 1,
+    }));
+    renderPosEditor();
+  }
 
-  // 奇門否決警告
-  document.getElementById('veto_alert').style.display = qimen.veto ? 'block' : 'none';
-
-  // 倉位
-  const hasDanger = renderPositions();
-
-  // 哈爾濱基金
-  const current = 6647.51, target = 8000;
-  const pct = (current / target * 100).toFixed(1);
-  document.getElementById('harbin_pct').textContent = `$${current.toFixed(0)} / $${target} (${pct}%)`;
-  document.getElementById('harbin_fill').style.width = pct + '%';
-  document.getElementById('harbin_remain').textContent = `還差 $${(target - current).toFixed(2)}`;
-
-  // 戰術建議
-  generateAdvice(level, composite, bazi, qimen, hasDanger);
+  renderVerdict(score);
+  renderReasons(score.friendly.reasons);
+  syncExpertControls(score.meta);
+  renderDerived(score);
+  await reanalyze();
 
   document.getElementById('ts').textContent =
-    `⏱ 推演時間：${now.toLocaleString('zh-TW')}`;
+    `⏱ ${date}（${data.version?.label || '預設參數'}）｜${score.auto_derived ? '依日期自動推算' : '使用手動命理'}`;
 }
 
-function renderPositions() {
+// 只重算「倉位風險 + 建議」，不重新推算命理（編輯倉位時用）
+async function reanalyze() {
+  const hasDanger = await renderPositions();
+  renderGoal();
+  if (lastScore) renderAdvice(lastScore, hasDanger);
+}
+
+function countUp(el, to) {
+  const from = parseFloat(el.textContent) || 0;
+  const start = performance.now(), dur = 750;
+  function step(t) {
+    const k = Math.min(1, (t - start) / dur);
+    const e = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round((from + (to - from) * e) * 10) / 10;
+    if (k < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function renderVerdict(score) {
+  const f = score.friendly;
+  const color = TONE_COLORS[f.tone] || '#f5d76e';
+
+  document.getElementById('hero_card').style.setProperty('--glow', color.replace(')', ', .22)').replace('rgb', 'rgba'));
+  document.getElementById('hero_card').style.setProperty('--glow', hexGlow(color));
+
+  const arc = document.getElementById('score_arc');
+  arc.style.stroke = color;
+  arc.style.strokeDashoffset = 402.1 * (1 - score.composite_score / 100);
+  const num = document.getElementById('score_num');
+  num.style.color = color;
+  countUp(num, score.composite_score);
+
+  const h = document.getElementById('headline');
+  h.textContent = `${f.emoji} ${f.headline}`;
+  h.className = `headline tone-${f.tone}`;
+  document.getElementById('todo').textContent = f.todo;
+
+  const pill = document.getElementById('level_pill');
+  pill.style.display = 'inline-flex';
+  pill.style.color = color;
+  pill.textContent = `等級 ${score.level}・${score.composite_score} 分`;
+
+  const banner = document.getElementById('risk_banner');
+  if (f.risk_notes.length) {
+    banner.innerHTML = f.risk_notes.map(t => `<div>${t}</div>`).join('');
+    banner.classList.add('show');
+  } else {
+    banner.classList.remove('show');
+  }
+}
+function hexGlow(hex) {
+  const m = hex.replace('#', '');
+  const r = parseInt(m.slice(0,2),16), g = parseInt(m.slice(2,4),16), b = parseInt(m.slice(4,6),16);
+  return `rgba(${r},${g},${b},0.22)`;
+}
+
+function renderReasons(reasons) {
+  const icons = { bazi:'🧬', heluo:'🌐', qimen:'⏳' };
+  const hints = { bazi:'今天「你自己」的狀態', heluo:'今天大環境順不順', qimen:'現在是不是好時機' };
+  const box = document.getElementById('reasons');
+  box.innerHTML = reasons.map(r => {
+    const c = TONE_COLORS[r.tone];
+    return `
+      <div class="reason">
+        <div class="r-top">
+          <span class="r-name">${icons[r.key] || '•'} ${r.label}</span>
+          <span class="r-level" style="color:${c}">${r.level}</span>
+        </div>
+        <div class="r-bar"><div class="r-fill" data-w="${Math.max(0,Math.min(100,r.value))}" style="background:${c}"></div></div>
+        <div class="r-text">${r.text}</div>
+        <div class="r-hint">${hints[r.key] || ''}</div>
+      </div>`;
+  }).join('');
+  // 觸發寬度動畫
+  requestAnimationFrame(() => box.querySelectorAll('.r-fill').forEach(el => { el.style.width = el.dataset.w + '%'; }));
+}
+
+function renderDerived(score) {
+  const m = score.meta, b = score.breakdown;
+  const rows = [
+    ['八字流日干支', `${b.bazi.ganzhi}（${b.bazi.wuxing}）・十神 ${b.bazi.shishen}`],
+    ['河洛流日卦', `${m.heluo_gua}卦・第 ${m.heluo_yao} 爻`],
+    ['奇門星／門', `${m.qimen_star} ／ ${m.qimen_door}`],
+    ['金鎖銀匙', m.jin_suo],
+  ];
+  document.getElementById('derived_grid').innerHTML = rows.map(
+    ([k, v]) => `<div class="d-item"><b>${k}</b><br>${v}</div>`
+  ).join('');
+}
+
+function syncExpertControls(meta) {
+  setSelect('heluo_gua', meta.heluo_gua);
+  setSelect('heluo_yao', String(meta.heluo_yao));
+  setSelect('qimen_star', meta.qimen_star);
+  setSelect('qimen_door', meta.qimen_door);
+  setSelect('jin_suo', meta.jin_suo);
+}
+function setSelect(id, value) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const exists = [...el.options].some(o => o.value === value);
+  if (!exists && value != null) {
+    const opt = document.createElement('option');
+    opt.value = value; opt.textContent = value;
+    el.appendChild(opt);
+  }
+  el.value = value;
+}
+
+async function renderPositions() {
   let hasDanger = false;
   const container = document.getElementById('positions_container');
-  container.innerHTML = '';
 
-  POSITIONS.forEach(pos => {
-    const s = getPositionStatus(pos);
+  // 只分析「有代號且有行權價」的有效倉位
+  const valid = POSITIONS
+    .map(p => ({ ...p, ticker: String(p.ticker || '').trim().toUpperCase(), strike: Number(p.strike) }))
+    .filter(p => p.ticker && p.strike > 0);
+
+  if (!valid.length) {
+    container.innerHTML = '<div class="loading">尚未填入有效倉位（需要代號與行權價）。</div>';
+    return false;
+  }
+
+  container.innerHTML = '<div class="loading"><span class="skeleton"></span>讀取報價中…</div>';
+
+  const statuses = await Promise.all(valid.map(async pos => {
+    const quote = await fetchQuote(pos.ticker);
+    const price = quote.price || pos.strike * 1.1;
+    const pct = ((price - pos.strike) / pos.strike) * 100;
+    let risk = 'safe', emoji = '✅';
+    if (pct < 3) { risk = 'danger'; emoji = '🚨'; }
+    else if (pct < 5) { risk = 'warning'; emoji = '⚠️'; }
+    return { ...pos, quote, price, pct, risk, emoji };
+  }));
+
+  container.innerHTML = statuses.map(s => {
     if (s.risk !== 'safe') hasDanger = true;
-    const riskLabel = s.risk === 'danger' ? '危險' : s.risk === 'warning' ? '注意' : '安全';
-    const badgeClass = `badge-${s.risk}`;
-    container.innerHTML += `
+    const label = s.risk === 'danger' ? '危險' : s.risk === 'warning' ? '注意' : '安全';
+    const isTw = /^\d{4,6}$/.test(s.ticker);
+    const currency = s.quote.currency || (isTw ? 'TWD' : 'USD');
+    const source = s.quote.source === 'twse' ? 'TWSE 即時'
+      : s.quote.source === 'demo' ? 'Demo'
+      : s.quote.price ? '即時' : '備援價';
+    const lots = Number(s.contracts) > 0 ? ` ｜${Number(s.contracts)} 口` : '';
+    return `
       <div class="position-item ${s.risk}">
         <div class="pos-header">
-          <span class="pos-ticker">${s.emoji} ${s.ticker}</span>
-          <span class="pos-risk-badge ${badgeClass}">Sell PUT ${riskLabel}</span>
+          <span class="pos-ticker">${s.emoji} ${s.ticker}${s.name ? '・' + s.name : ''}</span>
+          <span class="pos-risk-badge badge-${s.risk}">Sell Put ${label}</span>
         </div>
         <div class="pos-detail">
-          現價 $${s.price.toFixed(2)} ｜行權 $${s.strike}
-          ｜距離 ${s.pct >= 0 ? '+' : ''}${s.pct.toFixed(1)}%
-          ｜到期 ${s.expiry}
+          現價 ${currency} ${s.price.toFixed(2)} ｜行權 ${currency} ${s.strike}
+          ｜距離 ${s.pct >= 0 ? '+' : ''}${s.pct.toFixed(1)}%${s.expiry ? ' ｜到期 ' + s.expiry : ''}${lots}｜${source}
         </div>
       </div>`;
-  });
-
+  }).join('');
   return hasDanger;
 }
 
-function generateAdvice(level, composite, bazi, qimen, hasDanger) {
-  let lines = [];
+function renderGoal() {
+  const current = 6647.51, target = 8000;
+  const pct = (current / target * 100).toFixed(1);
+  document.getElementById('goal_pct').textContent = `$${current.toFixed(0)} / $${target} (${pct}%)`;
+  requestAnimationFrame(() => { document.getElementById('goal_fill').style.width = pct + '%'; });
+  document.getElementById('goal_remain').textContent = `還差 $${(target - current).toFixed(2)}`;
+}
 
-  if (qimen.veto) {
-    lines.push('🚫 奇門雙凶（天芮+死門）強制否決');
-    lines.push('今日絕對禁止一切交易操作。');
-    lines.push('閉上電腦，去找壯壯聊天。');
-  } else if (level === 'D') {
-    lines.push('🔴 命理禁操日（強制休息）');
-    lines.push('今日命理能量極低，禁止任何操作。');
-    if (hasDanger) lines.push('⚠️ 倉位有警訊，等明日再處理。');
-  } else if (level === 'C' && hasDanger) {
-    lines.push('🟠 命理觀望日 × 倉位警訊');
-    lines.push('僅允許損控性平倉，不開新倉。');
-    lines.push('優先 Rolling 最接近行權價的部位。');
-  } else if (['A','B'].includes(level) && hasDanger) {
-    lines.push('🟡 命理可操作 × 危險倉位待處理');
-    lines.push('先 Rolling 或平倉危險部位，再評估機會。');
-    lines.push('建議將危險倉位 Rolling Out 至少 30-45 天。');
-  } else if (level === 'A' && !hasDanger) {
-    lines.push('🟢 命理強力操作日 × 倉位安全');
-    lines.push('可主動評估新 Sell Put 機會。');
-    lines.push('FOMC 前 1 週禁止新開，其餘可正常操作。');
-    if (qimen.combo) lines.push(`✨ 奇門加成：${qimen.combo}`);
-  } else if (level === 'B' && !hasDanger) {
-    lines.push('🟡 命理謹慎操作日 × 倉位安全');
-    lines.push('維持現有倉位，不主動新開。');
-    lines.push('等待更佳命理窗口（A級）再行動。');
+function renderAdvice(score, hasDanger) {
+  const f = score.friendly;
+  const lines = [`${f.emoji} ${f.headline}（${score.composite_score}/100・${score.level} 級）`, f.todo, ''];
+  if (score.qimen_veto) {
+    lines.push('🚫 今日觸發強制休息規則，禁止一切操作。');
+  } else if (hasDanger) {
+    lines.push('⚠️ 你有倉位接近或跌破行權價：');
+    if (score.level === 'D' || score.level === 'C') {
+      lines.push('   今天命理偏弱，只做損控性平倉，不要新開倉。');
+    } else {
+      lines.push('   先處理（Rolling 或平倉）危險部位，建議 Rolling Out 30–45 天，再評估新機會。');
+    }
+  } else if (score.level === 'A') {
+    lines.push('🟢 倉位全部安全且命理強：可主動評估新 Sell Put（避開財報/FOMC 前一週）。');
+  } else {
+    lines.push('✅ 倉位安全。維持現況，等更好的日子再主動進場。');
   }
-
-  lines.push('');
-  lines.push(`📊 今日綜合分數：${composite}/100`);
-  if (bazi.dayunMod < 0) {
-    lines.push('⚠️ 大運水地比期間（2025-2031）');
-    lines.push('   整體風控降一級，嚴控部位規模。');
-  }
-
+  lines.push('', '— 三大面向 —');
+  f.reasons.forEach(r => lines.push(`${r.label}：${r.level}　${r.text}`));
+  if (f.risk_notes.length) { lines.push(''); f.risk_notes.forEach(n => lines.push(n)); }
   document.getElementById('advice_box').textContent = lines.join('\n');
 }
 
-// 初始化時自動計算
-window.onload = calculate;
-</script>
+function resetExpert() { run(false); }
 
+// ──────────── 啟動 ────────────
+window.onload = () => {
+  document.getElementById('date_input').value = todayStr();
+  renderPosEditor();
+  run(false);
+};
+</script>
 </body>
 </html>
