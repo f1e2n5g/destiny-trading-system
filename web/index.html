@@ -166,6 +166,10 @@
     color: var(--text); padding: 8px 9px; font-size: 0.82rem;
   }
   .pos-edit-row input:focus, .pos-edit-row select:focus { outline: none; border-color: var(--gold); }
+  .pos-edit-row.opt { grid-template-columns: auto 1fr auto; }
+  .opt-fields { display: grid; grid-template-columns: 1.1fr 1.1fr 1.2fr 0.8fr 0.6fr 0.8fr; gap: 8px; }
+  .opt-fields label { display: flex; flex-direction: column; gap: 3px; font-size: 0.64rem; color: var(--faint); margin: 0; }
+  @media (max-width: 720px) { .opt-fields { grid-template-columns: 1fr 1fr; } }
   .pos-edit-row .del-btn {
     background: rgba(239,68,68,0.12); color: var(--red); border: 1px solid rgba(239,68,68,0.35);
     border-radius: 8px; width: 30px; height: 30px; cursor: pointer; font-size: 0.85rem; line-height: 1;
@@ -302,7 +306,7 @@
   <!-- ③ 倉位（可自訂） -->
   <div class="card">
     <h2>📈 我的倉位</h2>
-    <p class="expert-note" style="margin:-4px 0 14px">選市場（臺股／美股／期權）並填代號，系統會抓即時現價、算市值與損益。資料只存在你的瀏覽器，不會上傳。期權請填 OCC 代號，如 <code>NVDA260116C00200000</code>。</p>
+    <p class="expert-note" style="margin:-4px 0 14px">選市場（臺股／美股／期權）並填代號，系統會抓即時現價、算市值與損益。資料只存在你的瀏覽器，不會上傳。期權只要選「標的、買權/賣權、到期日、履約價」即可，系統自動換算合約。</p>
     <div class="pos-editor" id="pos_editor"></div>
     <div class="pos-actions">
       <button class="chip" onclick="addPosition()">➕ 新增倉位</button>
@@ -515,17 +519,39 @@ function renderPosEditor() {
   const head = `<div class="pos-edit-head">
     <span>市場</span><span>代號</span><span>名稱</span><span>數量</span><span>成本價</span><span></span></div>`;
   box.innerHTML = head + POSITIONS.map((p, i) => {
-    const mk = MARKET_META[p.market] || MARKET_META.tw;
     const opts = Object.entries(MARKET_META).map(([k, v]) =>
       `<option value="${k}"${p.market === k ? ' selected' : ''}>${v.label}</option>`).join('');
+    const sel = `<select data-i="${i}" data-k="market">${opts}</select>`;
+    const del = `<button class="del-btn" data-del="${i}" title="刪除">✕</button>`;
+
+    if (p.market === 'opt') {
+      const t = p.optType === 'P' ? 'P' : 'C';
+      return `
+      <div class="pos-edit-row opt">
+        ${sel}
+        <div class="opt-fields">
+          <label>標的<input data-i="${i}" data-k="underlying" value="${esc(p.underlying||'')}" placeholder="NVDA"></label>
+          <label>買/賣權<select data-i="${i}" data-k="optType">
+            <option value="C"${t==='C'?' selected':''}>買權 Call</option>
+            <option value="P"${t==='P'?' selected':''}>賣權 Put</option></select></label>
+          <label>到期日<input data-i="${i}" data-k="expiry" type="date" value="${esc(p.expiry||'')}"></label>
+          <label>履約價<input data-i="${i}" data-k="strike" value="${esc(p.strike ?? '')}" placeholder="200" inputmode="decimal"></label>
+          <label>口數<input data-i="${i}" data-k="qty" value="${esc(p.qty ?? '')}" placeholder="1" inputmode="decimal"></label>
+          <label>成本價<input data-i="${i}" data-k="cost" value="${esc(p.cost ?? '')}" placeholder="選填" inputmode="decimal"></label>
+        </div>
+        ${del}
+      </div>`;
+    }
+
+    const mk = MARKET_META[p.market] || MARKET_META.tw;
     return `
     <div class="pos-edit-row">
-      <select data-i="${i}" data-k="market">${opts}</select>
+      ${sel}
       <input data-i="${i}" data-k="symbol" value="${esc(p.symbol)}" placeholder="${mk.ph}">
       <input data-i="${i}" data-k="name"   value="${esc(p.name||'')}" placeholder="名稱(選填)">
       <input data-i="${i}" data-k="qty"    value="${esc(p.qty ?? '')}" placeholder="${mk.qty}" inputmode="decimal">
       <input data-i="${i}" data-k="cost"   value="${esc(p.cost ?? '')}" placeholder="成本價(選填)" inputmode="decimal">
-      <button class="del-btn" data-del="${i}" title="刪除">✕</button>
+      ${del}
     </div>`;
   }).join('');
 }
@@ -762,29 +788,51 @@ function setSelect(id, value) {
 const SOURCE_LABEL = { twse:'TWSE 即時', yahoo:'即時(Yahoo)', cboe:'期權延遲(CBOE)', demo:'Demo', error:'報價失敗' };
 const fmt = (n, d = 2) => Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 
+// 由「標的+買賣權+到期+履約」組出 OCC 合約代號（NVDA260116C00200000）
+function buildOcc(p) {
+  const u = String(p.underlying || '').trim().toUpperCase();
+  const exp = String(p.expiry || '').trim();
+  const strike = Number(p.strike);
+  const t = p.optType === 'P' ? 'P' : 'C';
+  if (!/^[A-Z.]{1,6}$/.test(u) || !/^\d{4}-\d{2}-\d{2}$/.test(exp) || !(strike > 0)) return null;
+  const yymmdd = exp.slice(2, 4) + exp.slice(5, 7) + exp.slice(8, 10);
+  const strikeInt = String(Math.round(strike * 1000)).padStart(8, '0');
+  return u.replace('.', '') + yymmdd + t + strikeInt;
+}
+
+// 把一筆編輯資料解析成可查詢的倉位
+function resolvePosition(p) {
+  const market = MARKET_META[p.market] ? p.market : 'tw';
+  if (market === 'opt') {
+    const occ = buildOcc(p);
+    const label = occ
+      ? `${String(p.underlying).toUpperCase()} ${p.optType === 'P' ? 'Put' : 'Call'} ${Number(p.strike)} ${p.expiry}`
+      : '';
+    return { market, ok: !!occ, querySymbol: occ, title: label, name: '',
+             qty: Number(p.qty) || 0, cost: Number(p.cost) || 0 };
+  }
+  const symbol = String(p.symbol || '').trim().toUpperCase();
+  return { market, ok: !!symbol, querySymbol: symbol, title: symbol, name: p.name || '',
+           qty: Number(p.qty) || 0, cost: Number(p.cost) || 0 };
+}
+
 async function renderPositions() {
   let hasDanger = false;
   const container = document.getElementById('positions_container');
 
-  // 有效倉位：要有市場與代號
-  const valid = POSITIONS
-    .map(p => ({
-      market: MARKET_META[p.market] ? p.market : 'tw',
-      symbol: String(p.symbol || '').trim().toUpperCase(),
-      name: p.name || '', qty: Number(p.qty) || 0, cost: Number(p.cost) || 0,
-    }))
-    .filter(p => p.symbol);
+  // 有效倉位：股票要有代號；期權要有標的/到期/履約
+  const valid = POSITIONS.map(resolvePosition).filter(p => p.ok);
 
   if (!valid.length) {
     lastPositions = [];
-    container.innerHTML = '<div class="loading">尚未填入倉位（至少要有市場與代號）。</div>';
+    container.innerHTML = '<div class="loading">尚未填入完整倉位（股票需代號；期權需標的、到期日、履約價）。</div>';
     return false;
   }
 
   container.innerHTML = '<div class="loading"><span class="skeleton"></span>讀取即時報價中…</div>';
 
   const statuses = await Promise.all(valid.map(async pos => {
-    const quote = await fetchQuote(pos.symbol, pos.market);
+    const quote = await fetchQuote(pos.querySymbol, pos.market);
     const price = Number(quote.price);
     const mult = pos.market === 'opt' ? 100 : 1;             // 期權每口 100 股
     const hasPrice = Number.isFinite(price);
@@ -803,7 +851,7 @@ async function renderPositions() {
   }));
 
   lastPositions = statuses.map(s => ({
-    market: MARKET_META[s.market].label, ticker: s.symbol, name: s.name,
+    market: MARKET_META[s.market].label, ticker: s.title, name: s.name,
     price: s.hasPrice ? Math.round(s.price * 100) / 100 : null,
     plPct: s.plPct != null ? Math.round(s.plPct * 10) / 10 : null,
     risk: s.risk === 'danger' ? '大虧' : s.risk === 'warning' ? '小虧' : s.risk === 'safe' ? '獲利' : '持平',
@@ -824,7 +872,7 @@ async function renderPositions() {
     return `
       <div class="position-item ${s.risk}">
         <div class="pos-header">
-          <span class="pos-ticker">${s.emoji} <span class="mk-tag">${mk.label}</span> ${s.symbol}${s.name ? '・' + s.name : ''}</span>
+          <span class="pos-ticker">${s.emoji} <span class="mk-tag">${mk.label}</span> ${s.title}${s.name ? '・' + s.name : ''}</span>
           <span class="pos-meta">${mk.qty} ${fmt(s.qty, 0)}${s.cost > 0 ? '｜成本 ' + cur + ' ' + fmt(s.cost) : ''}</span>
         </div>
         <div class="pos-detail">${parts.join(' ｜ ')}</div>
