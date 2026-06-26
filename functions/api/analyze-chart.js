@@ -1,4 +1,5 @@
 import { json, errorJson } from '../../shared/http.js';
+import { rateLimit, clientIp } from '../../shared/ratelimit.js';
 
 // 解析使用者貼上的「命盤 / 生辰」文字，用 MiniMax 萃取出結構化八字資料，
 // 供評分系統以「使用者本人的命盤」進行個人化分析。
@@ -54,6 +55,12 @@ export async function onRequestPost(context) {
     const { request, env } = context;
     if (!env.MINIMAX_API_KEY) {
       return json({ error: 'AI 功能尚未設定（缺少 MINIMAX_API_KEY）。' }, { status: 503 });
+    }
+
+    // 命盤解析很貴（約 8000 tokens / 70 秒），限制較嚴
+    const rl = rateLimit(`chart:${clientIp(request)}`, 5, 600_000);
+    if (!rl.ok) {
+      return json({ error: `命盤解析較耗資源，請 ${rl.retryAfter} 秒後再試。` }, { status: 429, headers: { 'retry-after': String(rl.retryAfter) } });
     }
 
     const body = await request.json().catch(() => ({}));

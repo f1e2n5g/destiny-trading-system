@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>天樞・每日交易運勢｜不懂命理也能用</title>
+<meta name="description" content="不懂八字命理也能用的交易紀律輔助系統：選日期看今天適不適合操作，支援臺股／美股／期權即時報價、自訂倉位、AI 解答與命盤分析。">
+<meta name="theme-color" content="#0a0e1a">
+<meta property="og:title" content="天樞・每日交易運勢">
+<meta property="og:description" content="不懂命理也能用：每日運勢、即時報價、AI 解答、命盤分析。">
+<meta property="og:type" content="website">
+<meta name="robots" content="index,follow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -207,11 +213,6 @@
   .badge-safe    { background: rgba(52,211,153,0.16); color: var(--green); }
   .pos-detail { font-size: 0.78rem; color: var(--muted); margin-top: 7px; }
 
-  .goal-section { margin-top: 8px; }
-  .goal-label { font-size: 0.82rem; color: var(--muted); display: flex; justify-content: space-between; }
-  .goal-bar { margin-top: 8px; background: rgba(255,255,255,0.06); border-radius: 999px; height: 12px; overflow: hidden; }
-  .goal-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold2)); border-radius: 999px; width: 0; transition: width 1s cubic-bezier(.2,.8,.2,1); }
-
   /* ── AI 解答 ── */
   .ai-quick { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
   .ai-input { display: flex; gap: 10px; }
@@ -337,14 +338,6 @@
     </div>
     <div id="positions_container">
       <div class="loading">填入倉位後自動分析</div>
-    </div>
-    <div class="goal-section">
-      <div class="goal-label">
-        <span>🏠 目標資金進度</span>
-        <span id="goal_pct">—</span>
-      </div>
-      <div class="goal-bar"><div class="goal-fill" id="goal_fill"></div></div>
-      <div style="font-size:0.75rem;color:var(--muted);margin-top:5px;text-align:right;" id="goal_remain"></div>
     </div>
   </div>
 
@@ -822,7 +815,6 @@ async function run(fromExpert = false) {
 // 只重算「倉位風險 + 建議」，不重新推算命理（編輯倉位時用）
 async function reanalyze() {
   const hasDanger = await renderPositions();
-  renderGoal();
   if (lastScore) renderAdvice(lastScore, hasDanger);
 }
 
@@ -1023,14 +1015,6 @@ async function renderPositions() {
       </div>`;
   }).join('');
   return hasDanger;
-}
-
-function renderGoal() {
-  const current = 6647.51, target = 8000;
-  const pct = (current / target * 100).toFixed(1);
-  document.getElementById('goal_pct').textContent = `$${current.toFixed(0)} / $${target} (${pct}%)`;
-  requestAnimationFrame(() => { document.getElementById('goal_fill').style.width = pct + '%'; });
-  document.getElementById('goal_remain').textContent = `還差 $${(target - current).toFixed(2)}`;
 }
 
 function renderAdvice(score, hasDanger) {

@@ -142,12 +142,9 @@ export function calcBazi(dateText, config = DEFAULT_SCORING_CONFIG, profile = {}
   if (favorable.includes(dayElement)) { elementMod = favBonus; elementNote = `今日${dayElement}為你的喜用神，+${favBonus}`; }
   else if (unfavorable.includes(dayElement)) { elementMod = -favBonus; elementNote = `今日${dayElement}為你的忌神，-${favBonus}`; }
 
-  // 大運：僅在使用預設命盤時套用（使用者自訂命盤沒有對應大運資料）
-  const { year } = dateParts(normalizedDate);
-  const dayun = usingPersonalChart
-    ? null
-    : (bazi.dayunPeriods || []).find((period) => period.start <= year && year <= period.end);
-  const dayunMod = dayun?.modifier || 0;
+  // 大運屬個人專屬資料，公開多人版不套用任何人的大運（個人化改由使用者命盤的喜用神處理）
+  const dayun = null;
+  const dayunMod = 0;
 
   const total = clamp(bazi.baseScore + baseScore + hiddenBonus + dayunMod + elementMod);
 

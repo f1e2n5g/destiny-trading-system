@@ -1,4 +1,5 @@
 import { json, errorJson } from '../../shared/http.js';
+import { rateLimit, clientIp } from '../../shared/ratelimit.js';
 
 // AI 解答：用 MiniMax 把「命理交易系統」的結論翻成白話、回答使用者問題。
 // 金鑰只存在伺服器端（Cloudflare Pages secret: MINIMAX_API_KEY），前端永遠不接觸。
@@ -89,6 +90,11 @@ export async function onRequestPost(context) {
     }
     if (!env.MINIMAX_API_KEY) {
       return json({ error: 'AI 功能尚未設定（缺少 MINIMAX_API_KEY）。' }, { status: 503 });
+    }
+
+    const rl = rateLimit(`ask:${clientIp(request)}`, 15, 60_000);
+    if (!rl.ok) {
+      return json({ error: `問太快了，請 ${rl.retryAfter} 秒後再試。` }, { status: 429, headers: { 'retry-after': String(rl.retryAfter) } });
     }
 
     const body = await request.json().catch(() => ({}));
