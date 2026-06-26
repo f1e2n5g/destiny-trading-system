@@ -43,26 +43,43 @@ function buildContextText(ctx = {}) {
   return lines.length ? lines.join('\n') : '（無今日資料）';
 }
 
-function sameOriginOk(request) {
+// 預設開放跨域，方便預覽／CodePen 等外部頁面使用。
+// 若設定 env.ALLOWED_AI_ORIGINS（逗號分隔），則只允許名單內的來源呼叫，藉此鎖定金鑰。
+function originAllowed(request, env) {
+  const allow = String(env.ALLOWED_AI_ORIGINS || '').trim();
+  if (!allow) return true; // 未設定 = 全部放行（搭配長度/額度上限）
   const origin = request.headers.get('origin');
-  if (!origin) return true; // 非瀏覽器來源（例如健康檢查）放行
+  if (!origin) return true; // 非瀏覽器來源（curl 等）無法用 Origin 擋，交給上限把關
+  const list = allow.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
   try {
-    const reqHost = new URL(request.url).host;
-    const originHost = new URL(origin).host;
+    const reqHost = new URL(request.url).host.toLowerCase();
+    const originHost = new URL(origin).host.toLowerCase();
     if (originHost === reqHost) return true;
     if (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(originHost)) return true;
-    return false;
+    return list.includes(origin.toLowerCase()) || list.includes(originHost);
   } catch (_) {
     return false;
   }
+}
+
+const CORS_HEADERS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'POST, OPTIONS',
+  'access-control-allow-headers': 'content-type',
+  'access-control-max-age': '86400',
+};
+
+// CORS 預檢：永遠回 204，讓瀏覽器接著送出真正的 POST（由 POST 決定放行或 403）
+export function onRequestOptions() {
+  return new Response(null, { status: 204, headers: CORS_HEADERS });
 }
 
 export async function onRequestPost(context) {
   try {
     const { request, env } = context;
 
-    if (!sameOriginOk(request)) {
-      return json({ error: '只允許本站呼叫此 AI 端點。' }, { status: 403 });
+    if (!originAllowed(request, env)) {
+      return json({ error: '此來源未獲授權呼叫 AI 端點。' }, { status: 403 });
     }
     if (!env.MINIMAX_API_KEY) {
       return json({ error: 'AI 功能尚未設定（缺少 MINIMAX_API_KEY）。' }, { status: 503 });

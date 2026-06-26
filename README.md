@@ -86,7 +86,13 @@ wrangler pages secret put MINIMAX_API_KEY --project-name destiny-trading-system
 # 可選：wrangler pages secret put MINIMAX_BASE_URL（預設 https://api.minimaxi.com/v1）
 ```
 
-防濫用：`/api/ask` 會檢查同源 `Origin`（擋跨站盜用金鑰）、限制問題長度與 token 上限。若要對外公開，建議再加上 Cloudflare Turnstile 或登入驗證。
+跨域：`/api/ask` 會回應 CORS 預檢（OPTIONS），預設**開放跨域**，方便預覽／CodePen 等外部頁面使用，並以問題長度與 token 上限把關。
+
+鎖定來源（選用）：設定 `ALLOWED_AI_ORIGINS`（逗號分隔的來源，如 `https://destiny-trading-system.pages.dev`）後，只有名單內來源可呼叫，藉此保護金鑰。若要完全對外公開，建議再加上 Cloudflare Turnstile 或登入驗證。
+
+```bash
+wrangler pages secret put ALLOWED_AI_ORIGINS --project-name destiny-trading-system
+```
 
 ## D1 / R2
 
