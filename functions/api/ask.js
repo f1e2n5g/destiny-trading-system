@@ -38,7 +38,8 @@ function buildContextText(ctx = {}) {
   }
   if (Array.isArray(ctx.positions) && ctx.positions.length) {
     lines.push('目前倉位：' + ctx.positions.map((p) =>
-      `${p.ticker}${p.name ? '(' + p.name + ')' : ''} 現價約${p.price}、行權${p.strike}、距離${p.pct}%、風險${p.risk}`).join('；'));
+      `${p.market || ''} ${p.ticker}${p.name ? '(' + p.name + ')' : ''} 現價約${p.price ?? '未知'}` +
+      `${p.plPct != null ? '、損益' + p.plPct + '%' : ''}、狀態${p.risk}`).join('；'));
   }
   return lines.length ? lines.join('\n') : '（無今日資料）';
 }

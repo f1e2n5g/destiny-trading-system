@@ -158,20 +158,20 @@
   /* ── 倉位編輯器 ── */
   .pos-editor { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
   .pos-edit-row {
-    display: grid; grid-template-columns: 1.1fr 1.2fr 1fr 1.2fr 0.7fr auto; gap: 8px; align-items: center;
+    display: grid; grid-template-columns: 0.85fr 1.5fr 1.1fr 0.8fr 0.9fr auto; gap: 8px; align-items: center;
     background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 8px;
   }
-  .pos-edit-row input {
-    width: 100%; background: transparent; border: 1px solid var(--border); border-radius: 8px;
+  .pos-edit-row input, .pos-edit-row select {
+    width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 8px;
     color: var(--text); padding: 8px 9px; font-size: 0.82rem;
   }
-  .pos-edit-row input:focus { outline: none; border-color: var(--gold); }
+  .pos-edit-row input:focus, .pos-edit-row select:focus { outline: none; border-color: var(--gold); }
   .pos-edit-row .del-btn {
     background: rgba(239,68,68,0.12); color: var(--red); border: 1px solid rgba(239,68,68,0.35);
     border-radius: 8px; width: 30px; height: 30px; cursor: pointer; font-size: 0.85rem; line-height: 1;
   }
   .pos-edit-row .del-btn:hover { background: rgba(239,68,68,0.22); }
-  .pos-edit-head { display: grid; grid-template-columns: 1.1fr 1.2fr 1fr 1.2fr 0.7fr auto; gap: 8px; padding: 0 8px; font-size: 0.68rem; color: var(--faint); }
+  .pos-edit-head { display: grid; grid-template-columns: 0.85fr 1.5fr 1.1fr 0.8fr 0.9fr auto; gap: 8px; padding: 0 8px; font-size: 0.68rem; color: var(--faint); }
   @media (max-width: 640px) {
     .pos-edit-row, .pos-edit-head { grid-template-columns: 1fr 1fr; }
     .pos-edit-head { display: none; }
@@ -184,8 +184,13 @@
   .position-item.danger  { border-color: rgba(239,68,68,.5);  background: rgba(239,68,68,0.05); }
   .position-item.warning { border-color: rgba(249,115,22,.5); background: rgba(249,115,22,0.05); }
   .position-item.safe    { border-color: rgba(52,211,153,.3); background: rgba(52,211,153,0.04); }
-  .pos-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .position-item.flat    { border-color: var(--border); }
+  .pos-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
   .pos-ticker { font-weight: 700; }
+  .mk-tag { display: inline-block; font-size: 0.66rem; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: rgba(124,141,240,0.18); color: #aab6f7; vertical-align: 1px; }
+  .pos-meta { font-size: 0.74rem; color: var(--muted); }
+  .pl-up { color: var(--green); font-weight: 600; }
+  .pl-down { color: var(--red); font-weight: 600; }
   .pos-risk-badge { font-size: 0.72rem; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
   .badge-danger  { background: rgba(239,68,68,0.18);  color: var(--red); }
   .badge-warning { background: rgba(249,115,22,0.18); color: var(--orange); }
@@ -297,7 +302,7 @@
   <!-- ③ 倉位（可自訂） -->
   <div class="card">
     <h2>📈 我的倉位</h2>
-    <p class="expert-note" style="margin:-4px 0 14px">填入你的 Sell Put 部位，系統會用即時股價判斷風險。資料只存在你的瀏覽器，不會上傳。</p>
+    <p class="expert-note" style="margin:-4px 0 14px">選市場（臺股／美股／期權）並填代號，系統會抓即時現價、算市值與損益。資料只存在你的瀏覽器，不會上傳。期權請填 OCC 代號，如 <code>NVDA260116C00200000</code>。</p>
     <div class="pos-editor" id="pos_editor"></div>
     <div class="pos-actions">
       <button class="chip" onclick="addPosition()">➕ 新增倉位</button>
@@ -464,12 +469,16 @@
 })();
 
 // ──────────── 倉位（可自訂，存在 localStorage） ────────────
-const POS_KEY = 'dts_positions_v1';
+const POS_KEY = 'dts_positions_v2';
+const MARKET_META = {
+  tw:  { label: '臺股', cur: 'TWD', qty: '股數', ph: '2330' },
+  us:  { label: '美股', cur: 'USD', qty: '股數', ph: 'NVDA / SPY' },
+  opt: { label: '期權', cur: 'USD', qty: '口數', ph: 'NVDA260116C00200000' },
+};
 const DEMO_POSITIONS = [
-  { ticker:'2330', name:'台積電', strike:2300, expiry:'2026-05-01', contracts:1 },
-  { ticker:'NVDA', name:'NVIDIA', strike:175,  expiry:'2026-05-01', contracts:1 },
+  { market:'tw', symbol:'2330', name:'台積電', qty:1000, cost:850 },
+  { market:'us', symbol:'NVDA', name:'NVIDIA', qty:100,  cost:120 },
 ];
-const FALLBACK_PRICES = { '2330': 980, NVDA: 210.69 };
 const TONE_COLORS = { good:'#34d399', ok:'#f5d76e', warn:'#f97316', bad:'#ef4444' };
 
 // API 位址：正常部署用相對路徑；若頁面在預覽／file://／CodePen 等無有效 base
@@ -504,21 +513,26 @@ function renderPosEditor() {
     return;
   }
   const head = `<div class="pos-edit-head">
-    <span>代號</span><span>名稱</span><span>行權價</span><span>到期日</span><span>口數</span><span></span></div>`;
-  box.innerHTML = head + POSITIONS.map((p, i) => `
+    <span>市場</span><span>代號</span><span>名稱</span><span>數量</span><span>成本價</span><span></span></div>`;
+  box.innerHTML = head + POSITIONS.map((p, i) => {
+    const mk = MARKET_META[p.market] || MARKET_META.tw;
+    const opts = Object.entries(MARKET_META).map(([k, v]) =>
+      `<option value="${k}"${p.market === k ? ' selected' : ''}>${v.label}</option>`).join('');
+    return `
     <div class="pos-edit-row">
-      <input data-i="${i}" data-k="ticker"  value="${esc(p.ticker)}"  placeholder="2330 / NVDA">
-      <input data-i="${i}" data-k="name"    value="${esc(p.name||'')}" placeholder="名稱">
-      <input data-i="${i}" data-k="strike"  value="${esc(p.strike)}"  placeholder="行權價" inputmode="decimal">
-      <input data-i="${i}" data-k="expiry"  value="${esc(p.expiry||'')}" placeholder="2026-05-01" type="date">
-      <input data-i="${i}" data-k="contracts" value="${esc(p.contracts||1)}" placeholder="口數" inputmode="numeric">
+      <select data-i="${i}" data-k="market">${opts}</select>
+      <input data-i="${i}" data-k="symbol" value="${esc(p.symbol)}" placeholder="${mk.ph}">
+      <input data-i="${i}" data-k="name"   value="${esc(p.name||'')}" placeholder="名稱(選填)">
+      <input data-i="${i}" data-k="qty"    value="${esc(p.qty ?? '')}" placeholder="${mk.qty}" inputmode="decimal">
+      <input data-i="${i}" data-k="cost"   value="${esc(p.cost ?? '')}" placeholder="成本價(選填)" inputmode="decimal">
       <button class="del-btn" data-del="${i}" title="刪除">✕</button>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 }
 function esc(v) { return String(v ?? '').replace(/"/g, '&quot;'); }
 
 function addPosition() {
-  POSITIONS.push({ ticker:'', name:'', strike:'', expiry:'', contracts:1 });
+  POSITIONS.push({ market:'tw', symbol:'', name:'', qty:'', cost:'' });
   savePositions(); renderPosEditor();
 }
 function loadDemoPositions() {
@@ -530,18 +544,21 @@ function clearPositions() {
   savePositions(); renderPosEditor(); reanalyze();
 }
 
-// 編輯器事件（委派）
-document.addEventListener('input', (e) => {
+// 編輯器事件（委派）：文字輸入即時存；切換市場要重繪以更新代號提示
+function onEditorChange(e) {
   const t = e.target;
-  if (t.dataset && t.dataset.i !== undefined && t.dataset.k) {
-    const i = +t.dataset.i, k = t.dataset.k;
-    POSITIONS[i][k] = (k === 'strike' || k === 'contracts') ? t.value : t.value;
-    savePositions();
-  }
-});
+  if (!t.dataset || t.dataset.i === undefined || !t.dataset.k) return;
+  const i = +t.dataset.i, k = t.dataset.k;
+  if (!POSITIONS[i]) return;
+  POSITIONS[i][k] = t.value;
+  savePositions();
+  if (k === 'market') renderPosEditor();
+}
+document.addEventListener('input', onEditorChange);
+document.addEventListener('change', onEditorChange);
 document.addEventListener('click', (e) => {
   const del = e.target.dataset && e.target.dataset.del;
-  if (del !== undefined && del !== false) {
+  if (del !== undefined && del !== false && e.target.classList.contains('del-btn')) {
     POSITIONS.splice(+del, 1);
     savePositions(); renderPosEditor(); reanalyze();
   }
@@ -562,9 +579,7 @@ function setDate(deltaDays) {
 
 // ──────────── 呼叫評分 API ────────────
 async function fetchScore(date) {
-  const symbols = POSITIONS.map(p => String(p.ticker || '').trim()).filter(Boolean).join(',');
   const params = new URLSearchParams({ date });
-  if (symbols) params.set('symbols', symbols);
   if (useExpertMeta) {
     params.set('heluo_gua',  val('heluo_gua'));
     params.set('heluo_yao',  val('heluo_yao'));
@@ -579,14 +594,15 @@ async function fetchScore(date) {
 }
 const val = id => document.getElementById(id).value;
 
-async function fetchQuote(symbol) {
+async function fetchQuote(symbol, market) {
   try {
-    const resp = await fetch(apiUrl(`/api/quote?symbol=${encodeURIComponent(symbol)}`), { headers: { accept: 'application/json' } });
+    const url = apiUrl(`/api/quote?symbol=${encodeURIComponent(symbol)}&market=${encodeURIComponent(market || '')}`);
+    const resp = await fetch(url, { headers: { accept: 'application/json' } });
     const data = await resp.json();
     if (!resp.ok || data.error) throw new Error(data.error || 'quote failed');
     return data;
   } catch (error) {
-    return { symbol, price: FALLBACK_PRICES[symbol] || null, source: 'fallback', error: error.message };
+    return { symbol, price: null, source: 'error', error: error.message };
   }
 }
 
@@ -616,8 +632,9 @@ async function run(fromExpert = false) {
   const serverPositions = data.market?.position_status;
   if (!userHasCustomPositions && Array.isArray(serverPositions) && serverPositions.length) {
     POSITIONS = serverPositions.map(p => ({
-      ticker: p.ticker, name: p.name || '', strike: p.strike,
-      expiry: p.expiry || '', contracts: p.contracts || 1,
+      market: /^\d{4,6}$/.test(String(p.ticker)) ? 'tw' : 'us',
+      symbol: p.ticker, name: p.name || '',
+      qty: p.contracts || p.qty || 1, cost: p.cost || '',
     }));
     renderPosEditor();
   }
@@ -742,58 +759,75 @@ function setSelect(id, value) {
   el.value = value;
 }
 
+const SOURCE_LABEL = { twse:'TWSE 即時', yahoo:'即時(Yahoo)', cboe:'期權延遲(CBOE)', demo:'Demo', error:'報價失敗' };
+const fmt = (n, d = 2) => Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+
 async function renderPositions() {
   let hasDanger = false;
   const container = document.getElementById('positions_container');
 
-  // 只分析「有代號且有行權價」的有效倉位
+  // 有效倉位：要有市場與代號
   const valid = POSITIONS
-    .map(p => ({ ...p, ticker: String(p.ticker || '').trim().toUpperCase(), strike: Number(p.strike) }))
-    .filter(p => p.ticker && p.strike > 0);
+    .map(p => ({
+      market: MARKET_META[p.market] ? p.market : 'tw',
+      symbol: String(p.symbol || '').trim().toUpperCase(),
+      name: p.name || '', qty: Number(p.qty) || 0, cost: Number(p.cost) || 0,
+    }))
+    .filter(p => p.symbol);
 
   if (!valid.length) {
     lastPositions = [];
-    container.innerHTML = '<div class="loading">尚未填入有效倉位（需要代號與行權價）。</div>';
+    container.innerHTML = '<div class="loading">尚未填入倉位（至少要有市場與代號）。</div>';
     return false;
   }
 
-  container.innerHTML = '<div class="loading"><span class="skeleton"></span>讀取報價中…</div>';
+  container.innerHTML = '<div class="loading"><span class="skeleton"></span>讀取即時報價中…</div>';
 
   const statuses = await Promise.all(valid.map(async pos => {
-    const quote = await fetchQuote(pos.ticker);
-    const price = quote.price || pos.strike * 1.1;
-    const pct = ((price - pos.strike) / pos.strike) * 100;
-    let risk = 'safe', emoji = '✅';
-    if (pct < 3) { risk = 'danger'; emoji = '🚨'; }
-    else if (pct < 5) { risk = 'warning'; emoji = '⚠️'; }
-    return { ...pos, quote, price, pct, risk, emoji };
+    const quote = await fetchQuote(pos.symbol, pos.market);
+    const price = Number(quote.price);
+    const mult = pos.market === 'opt' ? 100 : 1;             // 期權每口 100 股
+    const hasPrice = Number.isFinite(price);
+    const value = hasPrice ? price * pos.qty * mult : null;
+    const plPct = (pos.cost > 0 && hasPrice) ? ((price - pos.cost) / pos.cost) * 100 : null;
+
+    let risk = 'flat', emoji = '•';
+    if (plPct != null) {
+      if (plPct <= -10) { risk = 'danger'; emoji = '🚨'; }
+      else if (plPct <= -5) { risk = 'warning'; emoji = '⚠️'; }
+      else if (plPct >= 0) { risk = 'safe'; emoji = '🟢'; }
+      else { risk = 'flat'; emoji = '•'; }
+    }
+    if (!hasPrice) { risk = 'flat'; emoji = '❓'; }
+    return { ...pos, quote, price, hasPrice, value, plPct, risk, emoji };
   }));
 
   lastPositions = statuses.map(s => ({
-    ticker: s.ticker, name: s.name || '', strike: s.strike,
-    price: Math.round(s.price * 100) / 100, pct: Math.round(s.pct * 10) / 10,
-    risk: s.risk === 'danger' ? '危險' : s.risk === 'warning' ? '注意' : '安全',
+    market: MARKET_META[s.market].label, ticker: s.symbol, name: s.name,
+    price: s.hasPrice ? Math.round(s.price * 100) / 100 : null,
+    plPct: s.plPct != null ? Math.round(s.plPct * 10) / 10 : null,
+    risk: s.risk === 'danger' ? '大虧' : s.risk === 'warning' ? '小虧' : s.risk === 'safe' ? '獲利' : '持平',
   }));
 
   container.innerHTML = statuses.map(s => {
-    if (s.risk !== 'safe') hasDanger = true;
-    const label = s.risk === 'danger' ? '危險' : s.risk === 'warning' ? '注意' : '安全';
-    const isTw = /^\d{4,6}$/.test(s.ticker);
-    const currency = s.quote.currency || (isTw ? 'TWD' : 'USD');
-    const source = s.quote.source === 'twse' ? 'TWSE 即時'
-      : s.quote.source === 'demo' ? 'Demo'
-      : s.quote.price ? '即時' : '備援價';
-    const lots = Number(s.contracts) > 0 ? ` ｜${Number(s.contracts)} 口` : '';
+    if (s.risk === 'danger' || s.risk === 'warning') hasDanger = true;
+    const mk = MARKET_META[s.market];
+    const cur = s.quote.currency || mk.cur;
+    const src = SOURCE_LABEL[s.quote.source] || '即時';
+    const plClass = s.plPct == null ? '' : s.plPct >= 0 ? 'pl-up' : 'pl-down';
+    const priceTxt = s.hasPrice ? `${cur} ${fmt(s.price)}` : '—';
+    const parts = [`現價 ${priceTxt}`];
+    if (s.value != null) parts.push(`市值 ${cur} ${fmt(s.value, 0)}`);
+    if (s.plPct != null) parts.push(`<span class="${plClass}">損益 ${s.plPct >= 0 ? '+' : ''}${s.plPct.toFixed(1)}%</span>`);
+    parts.push(src);
+    if (s.quote.error && !s.hasPrice) parts.push(s.quote.error);
     return `
       <div class="position-item ${s.risk}">
         <div class="pos-header">
-          <span class="pos-ticker">${s.emoji} ${s.ticker}${s.name ? '・' + s.name : ''}</span>
-          <span class="pos-risk-badge badge-${s.risk}">Sell Put ${label}</span>
+          <span class="pos-ticker">${s.emoji} <span class="mk-tag">${mk.label}</span> ${s.symbol}${s.name ? '・' + s.name : ''}</span>
+          <span class="pos-meta">${mk.qty} ${fmt(s.qty, 0)}${s.cost > 0 ? '｜成本 ' + cur + ' ' + fmt(s.cost) : ''}</span>
         </div>
-        <div class="pos-detail">
-          現價 ${currency} ${s.price.toFixed(2)} ｜行權 ${currency} ${s.strike}
-          ｜距離 ${s.pct >= 0 ? '+' : ''}${s.pct.toFixed(1)}%${s.expiry ? ' ｜到期 ' + s.expiry : ''}${lots}｜${source}
-        </div>
+        <div class="pos-detail">${parts.join(' ｜ ')}</div>
       </div>`;
   }).join('');
   return hasDanger;
@@ -813,16 +847,16 @@ function renderAdvice(score, hasDanger) {
   if (score.qimen_veto) {
     lines.push('🚫 今日觸發強制休息規則，禁止一切操作。');
   } else if (hasDanger) {
-    lines.push('⚠️ 你有倉位接近或跌破行權價：');
+    lines.push('⚠️ 你有部位明顯虧損：');
     if (score.level === 'D' || score.level === 'C') {
-      lines.push('   今天命理偏弱，只做損控性平倉，不要新開倉。');
+      lines.push('   今天命理偏弱，先別急著攤平或停損，避免情緒性決策；等明天再處理。');
     } else {
-      lines.push('   先處理（Rolling 或平倉）危險部位，建議 Rolling Out 30–45 天，再評估新機會。');
+      lines.push('   檢視虧損部位的基本面，決定停損或加碼；別在命理弱日衝動操作。');
     }
   } else if (score.level === 'A') {
-    lines.push('🟢 倉位全部安全且命理強：可主動評估新 Sell Put（避開財報/FOMC 前一週）。');
+    lines.push('🟢 倉位健康且命理強：可主動評估加碼或新進場（避開財報/FOMC 前一週）。');
   } else {
-    lines.push('✅ 倉位安全。維持現況，等更好的日子再主動進場。');
+    lines.push('✅ 倉位健康。維持現況，等更好的日子再主動進場。');
   }
   lines.push('', '— 三大面向 —');
   f.reasons.forEach(r => lines.push(`${r.label}：${r.level}　${r.text}`));

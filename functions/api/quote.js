@@ -3,10 +3,12 @@ import { fetchQuote, normalizeSymbol } from '../../shared/twse.js';
 
 export async function onRequestGet(context) {
   const url = new URL(context.request.url);
+  const market = url.searchParams.get('market') || '';
   const rawSymbols = url.searchParams.get('symbol') || url.searchParams.get('symbols') || '';
+  // 期權 OCC 代號含字母+數字，不可被當成多檔分隔；僅以逗號/直線分隔多檔
   const symbols = rawSymbols
     .split(/[|,]/)
-    .map(normalizeSymbol)
+    .map((s) => s.trim())
     .filter(Boolean);
 
   if (!symbols.length) {
@@ -15,11 +17,11 @@ export async function onRequestGet(context) {
 
   const quotes = await Promise.all(symbols.map(async (symbol) => {
     try {
-      const quote = await fetchQuote(symbol);
+      const quote = await fetchQuote(symbol, market);
       const { raw, ...publicQuote } = quote;
       return publicQuote;
     } catch (error) {
-      return { symbol, error: error.message };
+      return { symbol: normalizeSymbol(symbol), error: error.message };
     }
   }));
 
