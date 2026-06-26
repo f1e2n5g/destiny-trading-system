@@ -35,6 +35,11 @@ function buildContextText(ctx = {}) {
   if (ctx.meta) {
     const m = ctx.meta;
     lines.push(`命理參數（自動推算）：八字 ${m.ganzhi || '?'}、河洛 ${m.gua || '?'}卦${m.yao ? '第' + m.yao + '爻' : ''}、奇門 ${m.star || '?'}/${m.door || '?'}`);
+    if (m.dayMaster) lines.push(`日主：${m.dayMaster}（${m.personalChart ? '使用者本人命盤' : '系統預設命盤'}）`);
+  }
+  if (ctx.chart) {
+    const c = ctx.chart;
+    lines.push(`使用者命盤：日主${c.dayMaster || '?'}、喜用神${(c.favorable || []).join('/') || '—'}、忌神${(c.unfavorable || []).join('/') || '—'}${c.summary ? '。' + c.summary : ''}`);
   }
   if (Array.isArray(ctx.positions) && ctx.positions.length) {
     lines.push('目前倉位：' + ctx.positions.map((p) =>

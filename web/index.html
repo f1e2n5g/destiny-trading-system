@@ -169,6 +169,12 @@
   .pos-edit-row.opt { grid-template-columns: auto 1fr auto; }
   .opt-fields { display: grid; grid-template-columns: 1.1fr 1.1fr 1.2fr 0.8fr 0.6fr 0.8fr; gap: 8px; }
   .opt-fields label { display: flex; flex-direction: column; gap: 3px; font-size: 0.64rem; color: var(--faint); margin: 0; }
+  .u-row { display: flex; gap: 4px; }
+  .u-row input { flex: 1; min-width: 0; }
+  .mini-btn { background: #2a3552; border: 1px solid var(--border-strong); color: var(--text); border-radius: 6px; padding: 0 8px; font-size: 0.66rem; cursor: pointer; white-space: nowrap; }
+  .mini-btn:hover { border-color: var(--gold); }
+  .opt-hint { font-size: 0.7rem; color: var(--faint); padding: 4px 8px 10px; }
+  .opt-hint.err { color: var(--orange); }
   @media (max-width: 720px) { .opt-fields { grid-template-columns: 1fr 1fr; } }
   .pos-edit-row .del-btn {
     background: rgba(239,68,68,0.12); color: var(--red); border: 1px solid rgba(239,68,68,0.35);
@@ -210,6 +216,9 @@
   .ai-quick { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
   .ai-input { display: flex; gap: 10px; }
   .ai-input input { flex: 1; background: var(--card2); border: 1px solid var(--border-strong); border-radius: 10px; color: var(--text); padding: 12px 13px; font-size: 0.92rem; }
+  .chart-area { width: 100%; min-height: 84px; resize: vertical; background: var(--card2); border: 1px solid var(--border-strong); border-radius: 10px; color: var(--text); padding: 12px 13px; font-size: 0.92rem; line-height: 1.6; font-family: inherit; }
+  .chart-area:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,175,55,0.14); }
+  .chart-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; padding: 4px 12px; border-radius: 999px; background: rgba(212,175,55,0.14); color: var(--gold2); border: 1px solid rgba(212,175,55,0.4); }
   .ai-input input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,175,55,0.14); }
   .ai-answer {
     margin-top: 14px; padding: 16px; border-radius: 12px; line-height: 1.85; font-size: 0.9rem;
@@ -274,6 +283,18 @@
       <span class="chip" onclick="setDate(-1)">昨天</span>
       <span class="chip" onclick="setDate(7)">下週</span>
     </div>
+  </div>
+
+  <!-- ①.5 我的命盤 -->
+  <div class="card">
+    <h2>🧧 我的命盤（選填，讓分析更貼近你）</h2>
+    <p class="expert-note" style="margin:-4px 0 12px">貼上你的八字命盤，或只填出生年月日時（例：<code>國曆 1990/05/02 14:30 男</code>）。AI 會解析出你的「日主、喜用神」，之後「個人氣場」就用<b>你本人的命盤</b>計算。資料只存在你的瀏覽器。</p>
+    <textarea id="chart_input" class="chart-area" placeholder="例如：&#10;國曆 1990/05/02 14:30 男&#10;或四柱：庚午 庚辰 丁卯 丁未"></textarea>
+    <div class="pos-actions" style="margin-top:12px">
+      <button class="btn" onclick="analyzeChart()">🧠 AI 解析命盤並套用</button>
+      <button class="chip" onclick="clearChart()">清除命盤</button>
+    </div>
+    <div id="chart_result" class="ai-answer" style="display:none"></div>
   </div>
 
   <!-- ② 白話結論 -->
@@ -495,6 +516,64 @@ let useExpertMeta = false;
 let lastScore = null;
 let lastPositions = [];
 
+// ── 我的命盤（存在 localStorage，套用後個人化「個人氣場」分數）──
+const CHART_KEY = 'dts_chart_v1';
+let chartProfile = null;
+try { const c = JSON.parse(localStorage.getItem(CHART_KEY)); if (c && c.day_master) chartProfile = c; } catch (_) { /* ignore */ }
+
+function saveChart() {
+  try {
+    if (chartProfile) localStorage.setItem(CHART_KEY, JSON.stringify(chartProfile));
+    else localStorage.removeItem(CHART_KEY);
+  } catch (_) { /* ignore */ }
+}
+
+function renderChartResult() {
+  const box = document.getElementById('chart_result');
+  if (!chartProfile) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  box.className = 'ai-answer';
+  const fav = (chartProfile.favorable || []).join('、') || '—';
+  const unfav = (chartProfile.unfavorable || []).join('、') || '—';
+  box.innerHTML =
+    `<span class="chart-badge">✅ 已套用你的命盤</span>\n` +
+    `日主：${chartProfile.day_master}（${chartProfile.element || ''}）${chartProfile.strength ? '｜' + chartProfile.strength : ''}\n` +
+    `喜用神：${fav}　忌神：${unfav}\n\n${chartProfile.summary || ''}` +
+    `<span class="ai-by">⚠️ AI 命理解析僅供參考</span>`;
+}
+
+async function analyzeChart() {
+  const text = document.getElementById('chart_input').value.trim();
+  const box = document.getElementById('chart_result');
+  if (!text) { document.getElementById('chart_input').focus(); return; }
+  box.style.display = 'block';
+  box.className = 'ai-answer';
+  box.innerHTML = '<span class="skeleton"></span>AI 排盤解析中…（需逐步推算，約 30–90 秒，請稍候）';
+  try {
+    const resp = await fetch(apiUrl('/api/analyze-chart'), {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chart: text }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || data.error) throw new Error(data.error || '解析失敗');
+    chartProfile = data.profile;
+    saveChart();
+    renderChartResult();
+    run(useExpertMeta); // 用新命盤重算
+  } catch (e) {
+    box.className = 'ai-answer err';
+    box.textContent = '😥 ' + e.message;
+  }
+}
+
+function clearChart() {
+  chartProfile = null;
+  saveChart();
+  document.getElementById('chart_input').value = '';
+  document.getElementById('chart_result').style.display = 'none';
+  run(useExpertMeta);
+}
+
 let userHasCustomPositions = false;
 function loadPositions() {
   try {
@@ -508,6 +587,40 @@ let POSITIONS = loadPositions();
 function savePositions() {
   userHasCustomPositions = true;
   try { localStorage.setItem(POS_KEY, JSON.stringify(POSITIONS)); } catch (_) { /* ignore */ }
+}
+
+// 期權合約快取：underlying -> { price, expiries:[], strikes:{expiry:[...]}, error }
+const optChains = {};
+async function loadOptionChain(i) {
+  const u = String(POSITIONS[i].underlying || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+  if (!u) return;
+  POSITIONS[i].underlying = u; savePositions();
+  try {
+    const resp = await fetch(apiUrl(`/api/options?underlying=${encodeURIComponent(u)}`), { headers: { accept: 'application/json' } });
+    const data = await resp.json();
+    if (!resp.ok || data.error) throw new Error(data.error || '查詢失敗');
+    optChains[u] = { price: data.price, expiries: data.expiries || [], strikes: {} };
+  } catch (e) {
+    optChains[u] = { error: e.message, expiries: [], strikes: {} };
+  }
+  renderPosEditor();
+}
+async function loadOptionStrikes(i, expiry) {
+  const u = String(POSITIONS[i].underlying || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+  const chain = optChains[u];
+  if (!chain || !expiry || chain.error) return;
+  if (chain.strikes[expiry] || chain.loadingStrike === expiry) return;
+  chain.loadingStrike = expiry;
+  try {
+    const resp = await fetch(apiUrl(`/api/options?underlying=${encodeURIComponent(u)}&expiry=${encodeURIComponent(expiry)}`), { headers: { accept: 'application/json' } });
+    const data = await resp.json();
+    if (!resp.ok || data.error) throw new Error(data.error || '查詢失敗');
+    chain.strikes[expiry] = data.strikes || [];
+  } catch (e) {
+    chain.strikes[expiry] = [];
+  }
+  chain.loadingStrike = null;
+  renderPosEditor();
 }
 
 function renderPosEditor() {
@@ -526,21 +639,36 @@ function renderPosEditor() {
 
     if (p.market === 'opt') {
       const t = p.optType === 'P' ? 'P' : 'C';
+      const u = String(p.underlying || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+      const chain = optChains[u];
+      const expField = chain && chain.expiries && chain.expiries.length
+        ? `<select data-i="${i}" data-k="expiry"><option value="">選到期</option>` +
+            chain.expiries.map(e => `<option value="${e}"${p.expiry === e ? ' selected' : ''}>${e}</option>`).join('') + `</select>`
+        : `<input data-i="${i}" data-k="expiry" type="date" value="${esc(p.expiry||'')}" placeholder="先按查合約">`;
+      const strikes = chain && chain.strikes && chain.strikes[p.expiry];
+      const strikeField = strikes && strikes.length
+        ? `<select data-i="${i}" data-k="strike"><option value="">選履約</option>` +
+            strikes.map(s => `<option value="${s}"${Number(p.strike) === s ? ' selected' : ''}>${s}</option>`).join('') + `</select>`
+        : `<input data-i="${i}" data-k="strike" value="${esc(p.strike ?? '')}" placeholder="先選到期" inputmode="decimal">`;
+      const hint = chain
+        ? (chain.error ? `<div class="opt-hint err">⚠️ ${chain.error}</div>`
+          : `<div class="opt-hint">標的 ${u} 現價 ${chain.price ?? '—'}　共 ${chain.expiries?.length || 0} 個到期日可選</div>`)
+        : '';
       return `
       <div class="pos-edit-row opt">
         ${sel}
         <div class="opt-fields">
-          <label>標的<input data-i="${i}" data-k="underlying" value="${esc(p.underlying||'')}" placeholder="NVDA"></label>
+          <label>標的<div class="u-row"><input data-i="${i}" data-k="underlying" value="${esc(u)}" placeholder="NVDA"><button type="button" class="mini-btn" data-load="${i}">查合約</button></div></label>
           <label>買/賣權<select data-i="${i}" data-k="optType">
             <option value="C"${t==='C'?' selected':''}>買權 Call</option>
             <option value="P"${t==='P'?' selected':''}>賣權 Put</option></select></label>
-          <label>到期日<input data-i="${i}" data-k="expiry" type="date" value="${esc(p.expiry||'')}"></label>
-          <label>履約價<input data-i="${i}" data-k="strike" value="${esc(p.strike ?? '')}" placeholder="200" inputmode="decimal"></label>
+          <label>到期日${expField}</label>
+          <label>履約價${strikeField}</label>
           <label>口數<input data-i="${i}" data-k="qty" value="${esc(p.qty ?? '')}" placeholder="1" inputmode="decimal"></label>
           <label>成本價<input data-i="${i}" data-k="cost" value="${esc(p.cost ?? '')}" placeholder="選填" inputmode="decimal"></label>
         </div>
         ${del}
-      </div>`;
+      </div>${hint}`;
     }
 
     const mk = MARKET_META[p.market] || MARKET_META.tw;
@@ -578,14 +706,22 @@ function onEditorChange(e) {
   if (!POSITIONS[i]) return;
   POSITIONS[i][k] = t.value;
   savePositions();
-  if (k === 'market') renderPosEditor();
+  if (k === 'market') { renderPosEditor(); return; }
+  // 期權選了到期日 → 載入該到期的履約價清單
+  if (k === 'expiry' && POSITIONS[i].market === 'opt' && e.type === 'change') {
+    loadOptionStrikes(i, t.value);
+  }
 }
 document.addEventListener('input', onEditorChange);
 document.addEventListener('change', onEditorChange);
 document.addEventListener('click', (e) => {
-  const del = e.target.dataset && e.target.dataset.del;
-  if (del !== undefined && del !== false && e.target.classList.contains('del-btn')) {
-    POSITIONS.splice(+del, 1);
+  const ds = e.target.dataset || {};
+  if (ds.load !== undefined && e.target.classList.contains('mini-btn')) {
+    loadOptionChain(+ds.load);
+    return;
+  }
+  if (ds.del !== undefined && e.target.classList.contains('del-btn')) {
+    POSITIONS.splice(+ds.del, 1);
     savePositions(); renderPosEditor(); reanalyze();
   }
 });
@@ -606,6 +742,11 @@ function setDate(deltaDays) {
 // ──────────── 呼叫評分 API ────────────
 async function fetchScore(date) {
   const params = new URLSearchParams({ date });
+  if (chartProfile && chartProfile.day_master) {
+    params.set('day_master', chartProfile.day_master);
+    if (chartProfile.favorable?.length) params.set('favorable', chartProfile.favorable.join(','));
+    if (chartProfile.unfavorable?.length) params.set('unfavorable', chartProfile.unfavorable.join(','));
+  }
   if (useExpertMeta) {
     params.set('heluo_gua',  val('heluo_gua'));
     params.set('heluo_yao',  val('heluo_yao'));
@@ -671,8 +812,11 @@ async function run(fromExpert = false) {
   renderDerived(score);
   await reanalyze();
 
+  const chartTag = score.breakdown.bazi.personal_chart
+    ? `命盤：你的（日主${score.breakdown.bazi.day_master}）`
+    : '命盤：系統預設';
   document.getElementById('ts').textContent =
-    `⏱ ${date}（${data.version?.label || '預設參數'}）｜${score.auto_derived ? '依日期自動推算' : '使用手動命理'}`;
+    `⏱ ${date}（${data.version?.label || '預設參數'}）｜${score.auto_derived ? '依日期自動推算' : '使用手動命理'}｜${chartTag}`;
 }
 
 // 只重算「倉位風險 + 建議」，不重新推算命理（編輯倉位時用）
@@ -924,7 +1068,9 @@ function buildAIContext() {
     todo: f.todo,
     reasons: f.reasons.map(r => ({ label: r.label, level: r.level, text: r.text })),
     riskNotes: f.risk_notes,
-    meta: { ganzhi: b.bazi.ganzhi, gua: m.heluo_gua, yao: m.heluo_yao, star: m.qimen_star, door: m.qimen_door },
+    meta: { ganzhi: b.bazi.ganzhi, gua: m.heluo_gua, yao: m.heluo_yao, star: m.qimen_star, door: m.qimen_door,
+            dayMaster: b.bazi.day_master, personalChart: b.bazi.personal_chart },
+    chart: chartProfile ? { dayMaster: chartProfile.day_master, favorable: chartProfile.favorable, unfavorable: chartProfile.unfavorable, summary: chartProfile.summary } : null,
     positions: lastPositions,
   };
 }
@@ -971,6 +1117,7 @@ function resetExpert() { run(false); }
 window.onload = () => {
   document.getElementById('date_input').value = todayStr();
   renderPosEditor();
+  renderChartResult();
   run(false);
 };
 </script>

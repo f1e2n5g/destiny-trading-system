@@ -13,6 +13,18 @@ function metaFromUrl(url) {
   };
 }
 
+function chartFromUrl(url) {
+  const dayMaster = url.searchParams.get('day_master');
+  if (!dayMaster) return null;
+  const parseElements = (key) => (url.searchParams.get(key) || '')
+    .split(/[,，、]/).map((s) => s.trim()).filter((s) => ['木', '火', '土', '金', '水'].includes(s));
+  return {
+    dayMaster,
+    favorable: parseElements('favorable'),
+    unfavorable: parseElements('unfavorable'),
+  };
+}
+
 function publicQuote(quote) {
   const { raw, ...rest } = quote;
   return rest;
@@ -42,6 +54,7 @@ export async function onRequestGet(context) {
       meta: metaFromUrl(url),
       config: version.config,
       profileVersionId: version.id,
+      chart: chartFromUrl(url),
     });
     const market = await buildMarketSnapshot(version.config, extraSymbols);
 

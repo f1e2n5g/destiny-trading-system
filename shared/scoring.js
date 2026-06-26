@@ -9,6 +9,30 @@ function round1(value) {
   return Math.round(value * 10) / 10;
 }
 
+// ── 十神（通用計算，支援任何日主，不再寫死「丁」）──
+const GAN_ELEMENT = { 甲:'木', 乙:'木', 丙:'火', 丁:'火', 戊:'土', 己:'土', 庚:'金', 辛:'金', 壬:'水', 癸:'水' };
+const GAN_YANG = { 甲:1, 乙:0, 丙:1, 丁:0, 戊:1, 己:0, 庚:1, 辛:0, 壬:1, 癸:0 };
+const ELEMENT_GENERATES = { 木:'火', 火:'土', 土:'金', 金:'水', 水:'木' }; // 我生
+const ELEMENT_CONTROLS = { 木:'土', 土:'水', 水:'火', 火:'金', 金:'木' }; // 我剋
+
+export function computeShiShen(dayMaster, targetGan) {
+  const de = GAN_ELEMENT[dayMaster];
+  const te = GAN_ELEMENT[targetGan];
+  if (!de || !te) return '未知';
+  const same = GAN_YANG[dayMaster] === GAN_YANG[targetGan];
+  if (te === de) return same ? '比肩' : '劫財';
+  if (ELEMENT_GENERATES[de] === te) return same ? '食神' : '傷官'; // 我生
+  if (ELEMENT_CONTROLS[de] === te) return same ? '偏財' : '正財'; // 我剋
+  if (ELEMENT_CONTROLS[te] === de) return same ? '七殺' : '正官'; // 剋我
+  if (ELEMENT_GENERATES[te] === de) return same ? '偏印' : '正印'; // 生我
+  return '未知';
+}
+
+const VALID_GAN = Object.keys(GAN_ELEMENT);
+export function isValidGan(gan) {
+  return VALID_GAN.includes(gan);
+}
+
 export function todayInTaipei(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Taipei',
@@ -86,40 +110,62 @@ export function mergeMeta(config, meta = {}, dateText) {
   return merged;
 }
 
-export function calcBazi(dateText, config = DEFAULT_SCORING_CONFIG) {
+export function calcBazi(dateText, config = DEFAULT_SCORING_CONFIG, profile = {}) {
   const bazi = config.bazi;
   const normalizedDate = normalizeDate(dateText);
   const diff = daysBetweenUtc(bazi.baseDate, normalizedDate);
   const index = ((diff % 60) + 60) % 60;
   const tiangan = bazi.tiangan[index % 10];
   const dizhi = bazi.dizhi[index % 12];
-  const shishenMap = bazi.shishenByDayMaster[bazi.dayMaster] || {};
-  const shishen = shishenMap[tiangan] || '未知';
+
+  // 使用者命盤優先：日主可由命盤覆蓋，沒有就用設定檔預設
+  const dayMaster = isValidGan(profile.dayMaster) ? profile.dayMaster : bazi.dayMaster;
+  const usingPersonalChart = isValidGan(profile.dayMaster);
+
+  const shishen = computeShiShen(dayMaster, tiangan);
   const baseScore = bazi.shishenScore[shishen] || 0;
 
   let hiddenBonus = 0;
   const hidden = (bazi.cangGan[dizhi] || []).map((hiddenGan) => {
-    const hiddenShishen = shishenMap[hiddenGan] || '';
+    const hiddenShishen = computeShiShen(dayMaster, hiddenGan);
     hiddenBonus += (bazi.shishenScore[hiddenShishen] || 0) * bazi.hiddenWeight;
-    return hiddenShishen ? `${hiddenGan}(${hiddenShishen})` : '';
+    return hiddenShishen !== '未知' ? `${hiddenGan}(${hiddenShishen})` : '';
   }).filter(Boolean);
 
+  // 喜用神 / 忌神：今日天干五行命中喜用加分、命中忌神扣分
+  const dayElement = GAN_ELEMENT[tiangan] || '未知';
+  const favorable = Array.isArray(profile.favorable) ? profile.favorable : [];
+  const unfavorable = Array.isArray(profile.unfavorable) ? profile.unfavorable : [];
+  const favBonus = bazi.favorableBonus ?? 10;
+  let elementMod = 0;
+  let elementNote = '';
+  if (favorable.includes(dayElement)) { elementMod = favBonus; elementNote = `今日${dayElement}為你的喜用神，+${favBonus}`; }
+  else if (unfavorable.includes(dayElement)) { elementMod = -favBonus; elementNote = `今日${dayElement}為你的忌神，-${favBonus}`; }
+
+  // 大運：僅在使用預設命盤時套用（使用者自訂命盤沒有對應大運資料）
   const { year } = dateParts(normalizedDate);
-  const dayun = (bazi.dayunPeriods || []).find((period) => period.start <= year && year <= period.end);
+  const dayun = usingPersonalChart
+    ? null
+    : (bazi.dayunPeriods || []).find((period) => period.start <= year && year <= period.end);
   const dayunMod = dayun?.modifier || 0;
-  const total = clamp(bazi.baseScore + baseScore + hiddenBonus + dayunMod);
+
+  const total = clamp(bazi.baseScore + baseScore + hiddenBonus + dayunMod + elementMod);
 
   return {
     date: normalizedDate,
     ganzhi: `${tiangan}${dizhi}`,
     tiangan,
     dizhi,
+    day_master: dayMaster,
+    personal_chart: usingPersonalChart,
     shishen,
     hidden,
     dayun_mod: dayunMod,
     dayun_note: dayun?.note || '',
+    element_mod: elementMod,
+    element_note: elementNote,
     score: round1(total),
-    wuxing: bazi.wuxing[tiangan] || '未知',
+    wuxing: GAN_ELEMENT[tiangan] || '未知',
   };
 }
 
@@ -163,10 +209,10 @@ export function calcQimen(meta, config = DEFAULT_SCORING_CONFIG) {
   };
 }
 
-export function calculateDailyScore({ date, meta = {}, config = DEFAULT_SCORING_CONFIG, profileVersionId = null }) {
+export function calculateDailyScore({ date, meta = {}, config = DEFAULT_SCORING_CONFIG, profileVersionId = null, chart = null }) {
   const normalizedDate = normalizeDate(date);
   const mergedMeta = mergeMeta(config, meta, normalizedDate);
-  const bazi = calcBazi(normalizedDate, config);
+  const bazi = calcBazi(normalizedDate, config, chart || {});
   const heluo = calcHeluo(mergedMeta, config);
   const qimen = calcQimen(mergedMeta, config);
   const weights = config.weights;

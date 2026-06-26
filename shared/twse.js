@@ -119,6 +119,38 @@ export async function fetchCboeOption(symbol) {
   };
 }
 
+// 取得某標的的期權「可選到期日 / 可選履約價」，讓前端用下拉選真實合約，避免選到不存在的合約
+export async function fetchCboeChain(underlying, expiry) {
+  const root = String(underlying || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+  if (!root) throw new Error('請先輸入標的代號');
+  const url = `https://cdn.cboe.com/api/global/delayed_quotes/options/${root}.json`;
+  const response = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0' } });
+  if (!response.ok) throw new Error(`CBOE chain request failed with ${response.status}`);
+  const payload = await response.json();
+  const opts = payload?.data?.options || [];
+  if (!opts.length) throw new Error('查無此標的的美股期權（CBOE 主要涵蓋美股）');
+
+  const expSet = new Set();
+  const strikeSet = new Set();
+  for (const o of opts) {
+    const m = String(o.option).match(OCC_RE);
+    if (!m) continue;
+    const e = `20${m[2].slice(0, 2)}-${m[2].slice(2, 4)}-${m[2].slice(4, 6)}`;
+    if (expiry) {
+      if (e === expiry) strikeSet.add(Number(m[4]) / 1000);
+    } else {
+      expSet.add(e);
+    }
+  }
+  return {
+    underlying: root,
+    price: Number(payload?.data?.current_price) || null,
+    expiries: expiry ? undefined : [...expSet].sort(),
+    expiry: expiry || undefined,
+    strikes: expiry ? [...strikeSet].sort((a, b) => a - b) : undefined,
+  };
+}
+
 export async function fetchQuote(symbol, market) {
   const raw = String(symbol || '').trim();
   const normalized = normalizeSymbol(raw);
