@@ -472,6 +472,12 @@ const DEMO_POSITIONS = [
 const FALLBACK_PRICES = { '2330': 980, NVDA: 210.69 };
 const TONE_COLORS = { good:'#34d399', ok:'#f5d76e', warn:'#f97316', bad:'#ef4444' };
 
+// API 位址：正常部署用相對路徑；若頁面在預覽／file://／CodePen 等無有效 base
+// 的環境開啟，改用正式網域的絕對網址，避免「Failed to parse URL」。
+const PROD_ORIGIN = 'https://destiny-trading-system.pages.dev';
+const API_BASE = /^https?:$/.test(location.protocol) ? '' : PROD_ORIGIN;
+const apiUrl = (path) => API_BASE + path;
+
 let useExpertMeta = false;
 let lastScore = null;
 let lastPositions = [];
@@ -566,7 +572,7 @@ async function fetchScore(date) {
     params.set('qimen_door', val('qimen_door'));
     params.set('jin_suo',    val('jin_suo'));
   }
-  const resp = await fetch(`/api/score?${params}`, { headers: { accept: 'application/json' } });
+  const resp = await fetch(apiUrl(`/api/score?${params}`), { headers: { accept: 'application/json' } });
   const data = await resp.json();
   if (!resp.ok || data.error) throw new Error(data.error || 'score failed');
   return data;
@@ -575,7 +581,7 @@ const val = id => document.getElementById(id).value;
 
 async function fetchQuote(symbol) {
   try {
-    const resp = await fetch(`/api/quote?symbol=${encodeURIComponent(symbol)}`, { headers: { accept: 'application/json' } });
+    const resp = await fetch(apiUrl(`/api/quote?symbol=${encodeURIComponent(symbol)}`), { headers: { accept: 'application/json' } });
     const data = await resp.json();
     if (!resp.ok || data.error) throw new Error(data.error || 'quote failed');
     return data;
@@ -856,7 +862,7 @@ async function askAI(preset) {
   aiBusy = true;
 
   try {
-    const resp = await fetch('/api/ask', {
+    const resp = await fetch(apiUrl('/api/ask'), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ question, context: buildAIContext() }),
