@@ -197,6 +197,20 @@
   .goal-bar { margin-top: 8px; background: rgba(255,255,255,0.06); border-radius: 999px; height: 12px; overflow: hidden; }
   .goal-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold2)); border-radius: 999px; width: 0; transition: width 1s cubic-bezier(.2,.8,.2,1); }
 
+  /* ── AI 解答 ── */
+  .ai-quick { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .ai-input { display: flex; gap: 10px; }
+  .ai-input input { flex: 1; background: var(--card2); border: 1px solid var(--border-strong); border-radius: 10px; color: var(--text); padding: 12px 13px; font-size: 0.92rem; }
+  .ai-input input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,175,55,0.14); }
+  .ai-answer {
+    margin-top: 14px; padding: 16px; border-radius: 12px; line-height: 1.85; font-size: 0.9rem;
+    white-space: pre-wrap; word-break: break-word;
+    background: linear-gradient(180deg, rgba(124,141,240,0.08), rgba(124,141,240,0.02));
+    border: 1px solid rgba(124,141,240,0.28); animation: rise .35s ease both;
+  }
+  .ai-answer .ai-by { display: block; margin-top: 12px; font-size: 0.72rem; color: var(--faint); }
+  .ai-answer.err { background: rgba(239,68,68,0.08); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+
   /* ── 進階區 ── */
   details.advanced { background: var(--card); backdrop-filter: blur(14px); border: 1px solid var(--border); border-radius: 18px; padding: 4px 22px; margin-bottom: 16px; }
   details.advanced > summary {
@@ -304,7 +318,25 @@
     </div>
   </div>
 
-  <!-- ④ 進階／命理細節 -->
+  <!-- ④ AI 解答 -->
+  <div class="card">
+    <h2>🤖 AI 解答（看不懂就問）</h2>
+    <p class="expert-note" style="margin:-4px 0 12px">不懂今天的結論、或想了解任何交易／命理名詞，直接問 AI。它會依今天的狀態用白話回答。</p>
+    <div class="ai-quick" id="ai_quick">
+      <button class="chip" onclick="askAI('今天為什麼是這個建議？')">今天為什麼這樣建議？</button>
+      <button class="chip" onclick="askAI('什麼是 Sell Put？用簡單的話解釋')">什麼是 Sell Put？</button>
+      <button class="chip" onclick="askAI('我的危險倉位該怎麼處理？')">危險倉位怎麼辦？</button>
+      <button class="chip" onclick="askAI('這個命理分數是怎麼算出來的？')">分數怎麼算的？</button>
+    </div>
+    <div class="ai-input">
+      <input type="text" id="ai_question" maxlength="600" placeholder="輸入你的問題，例如：什麼是行權價？"
+             onkeydown="if(event.key==='Enter')askAI()">
+      <button class="btn" onclick="askAI()">送出</button>
+    </div>
+    <div class="ai-answer" id="ai_answer" style="display:none"></div>
+  </div>
+
+  <!-- ⑤ 進階／命理細節 -->
   <details class="advanced">
     <summary>命理細節與專家模式（看得懂八字再點）</summary>
     <div class="advanced-body">
@@ -442,6 +474,7 @@ const TONE_COLORS = { good:'#34d399', ok:'#f5d76e', warn:'#f97316', bad:'#ef4444
 
 let useExpertMeta = false;
 let lastScore = null;
+let lastPositions = [];
 
 let userHasCustomPositions = false;
 function loadPositions() {
@@ -713,6 +746,7 @@ async function renderPositions() {
     .filter(p => p.ticker && p.strike > 0);
 
   if (!valid.length) {
+    lastPositions = [];
     container.innerHTML = '<div class="loading">尚未填入有效倉位（需要代號與行權價）。</div>';
     return false;
   }
@@ -727,6 +761,12 @@ async function renderPositions() {
     if (pct < 3) { risk = 'danger'; emoji = '🚨'; }
     else if (pct < 5) { risk = 'warning'; emoji = '⚠️'; }
     return { ...pos, quote, price, pct, risk, emoji };
+  }));
+
+  lastPositions = statuses.map(s => ({
+    ticker: s.ticker, name: s.name || '', strike: s.strike,
+    price: Math.round(s.price * 100) / 100, pct: Math.round(s.pct * 10) / 10,
+    risk: s.risk === 'danger' ? '危險' : s.risk === 'warning' ? '注意' : '安全',
   }));
 
   container.innerHTML = statuses.map(s => {
@@ -782,6 +822,59 @@ function renderAdvice(score, hasDanger) {
   f.reasons.forEach(r => lines.push(`${r.label}：${r.level}　${r.text}`));
   if (f.risk_notes.length) { lines.push(''); f.risk_notes.forEach(n => lines.push(n)); }
   document.getElementById('advice_box').textContent = lines.join('\n');
+}
+
+// ──────────── AI 解答 ────────────
+function buildAIContext() {
+  if (!lastScore) return {};
+  const f = lastScore.friendly, m = lastScore.meta, b = lastScore.breakdown;
+  return {
+    date: lastScore.date,
+    composite: lastScore.composite_score,
+    level: lastScore.level,
+    headline: f.headline,
+    todo: f.todo,
+    reasons: f.reasons.map(r => ({ label: r.label, level: r.level, text: r.text })),
+    riskNotes: f.risk_notes,
+    meta: { ganzhi: b.bazi.ganzhi, gua: m.heluo_gua, yao: m.heluo_yao, star: m.qimen_star, door: m.qimen_door },
+    positions: lastPositions,
+  };
+}
+
+let aiBusy = false;
+async function askAI(preset) {
+  if (aiBusy) return;
+  const input = document.getElementById('ai_question');
+  const question = (preset || input.value || '').trim();
+  if (!question) { input.focus(); return; }
+  if (preset) input.value = preset;
+
+  const box = document.getElementById('ai_answer');
+  box.style.display = 'block';
+  box.className = 'ai-answer';
+  box.innerHTML = '<span class="skeleton"></span>AI 思考中…';
+  aiBusy = true;
+
+  try {
+    const resp = await fetch('/api/ask', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ question, context: buildAIContext() }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || data.error) throw new Error(data.error || 'AI 回應失敗');
+    box.className = 'ai-answer';
+    box.textContent = data.answer;
+    const by = document.createElement('span');
+    by.className = 'ai-by';
+    by.textContent = `⚠️ AI 生成內容僅供參考、不構成投資建議｜${data.model || 'MiniMax'}`;
+    box.appendChild(by);
+  } catch (error) {
+    box.className = 'ai-answer err';
+    box.textContent = `😥 ${error.message}`;
+  } finally {
+    aiBusy = false;
+  }
 }
 
 function resetExpert() { run(false); }

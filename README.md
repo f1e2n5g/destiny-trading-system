@@ -69,9 +69,24 @@ npx wrangler pages deploy web --project-name destiny-trading-system
 - `/api/history?symbol=2330&month=202505`：查詢指定月份歷史股價
 - `/api/score?date=2026-06-20`：依日期**自動推算**命理並計算流日格局，回傳含白話建議 `score.friendly`
 - `/api/score?date=2026-06-20&heluo_gua=泰&qimen_star=天輔&qimen_door=生門&...`：手動覆蓋命理參數（專家模式）
+- `/api/ask`（POST）：AI 解答，用 MiniMax 把當日結論與交易／命理名詞翻成白話。金鑰只存伺服器端，僅允許本站同源呼叫
 - `/admin`：參數後台，需 Cloudflare Access 保護
 
 台股資料來源為臺灣證券交易所公開 API。若後續改接需要金鑰的 provider，請把 API key 放在 Cloudflare Pages secret，前端只呼叫 `/api/quote`，不要把金鑰放進瀏覽器。
+
+## AI 解答（MiniMax）
+
+`/api/ask` 是伺服器端代理，前端只送問題與當日狀態，金鑰不進瀏覽器。
+
+設定 secret（不要寫進程式碼或 git）：
+
+```bash
+wrangler pages secret put MINIMAX_API_KEY --project-name destiny-trading-system
+# 可選：wrangler pages secret put MINIMAX_MODEL   （預設 MiniMax-M3）
+# 可選：wrangler pages secret put MINIMAX_BASE_URL（預設 https://api.minimaxi.com/v1）
+```
+
+防濫用：`/api/ask` 會檢查同源 `Origin`（擋跨站盜用金鑰）、限制問題長度與 token 上限。若要對外公開，建議再加上 Cloudflare Turnstile 或登入驗證。
 
 ## D1 / R2
 
