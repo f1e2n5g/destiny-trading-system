@@ -3,7 +3,7 @@
   "main": "./workers/snapshot.js",
   "compatibility_date": "2026-06-20",
   "vars": {
-    "ADMIN_EMAILS": "f1e2n5g@gmail.com"
+    "ADMIN_EMAILS": "OWNER_EMAIL"
   },
   "triggers": {
     "crons": ["30 7 * * *"]

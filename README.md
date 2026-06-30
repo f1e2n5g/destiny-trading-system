@@ -133,7 +133,7 @@ Cron 設定為每日 `07:30 UTC`（台灣時間 15:30）。若帳號已達 Free 
 `/admin` 和 `/api/admin/*` 會檢查 Cloudflare Access 注入的 email/JWT header。請在 Cloudflare Zero Trust 建立 Access application：
 
 - Domain：`destiny-trading-system.pages.dev/admin*`
-- Policy：Allow email `f1e2n5g@gmail.com`
+- Policy：Allow email `OWNER_EMAIL`
 - 同樣保護 `/api/admin/*`
 
 本地 `localhost` / `127.0.0.1` 開發會自動放行。

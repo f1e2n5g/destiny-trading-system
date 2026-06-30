@@ -3,7 +3,7 @@
   "pages_build_output_dir": "./web",
   "compatibility_date": "2026-06-20",
   "vars": {
-    "ADMIN_EMAILS": "f1e2n5g@gmail.com"
+    "ADMIN_EMAILS": "OWNER_EMAIL"
   },
   "d1_databases": [
     {

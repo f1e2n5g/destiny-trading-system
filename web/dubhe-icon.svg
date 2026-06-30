@@ -1,0 +1,44 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">天樞 Dubhe icon</title>
+  <desc id="desc">A gold Big Dipper trading compass mark on a dark blue background.</desc>
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#17264a"/>
+      <stop offset="58%" stop-color="#0b1224"/>
+      <stop offset="100%" stop-color="#060a14"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="120" y1="80" x2="392" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff0a6"/>
+      <stop offset="45%" stop-color="#d4af37"/>
+      <stop offset="100%" stop-color="#8f6b18"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0.95 0 1 0 0 0.72 0 0 1 0 0.18 0 0 0 0.8 0"/>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="174" fill="none" stroke="#26395f" stroke-width="2"/>
+  <circle cx="256" cy="256" r="118" fill="none" stroke="#1b2a49" stroke-width="2" stroke-dasharray="7 12"/>
+
+  <path d="M112 320 L178 258 L226 286 L286 210 L346 244 L400 164" fill="none" stroke="url(#gold)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+  <path d="M132 360 H386" stroke="#314363" stroke-width="10" stroke-linecap="round"/>
+  <path d="M168 340 L168 300 M228 340 L228 286 M288 340 L288 214 M348 340 L348 244" stroke="#d4af37" stroke-width="10" stroke-linecap="round" opacity="0.78"/>
+
+  <g filter="url(#glow)">
+    <circle cx="112" cy="320" r="14" fill="#ffe58a"/>
+    <circle cx="178" cy="258" r="14" fill="#ffe58a"/>
+    <circle cx="226" cy="286" r="14" fill="#ffe58a"/>
+    <circle cx="286" cy="210" r="16" fill="#fff1a8"/>
+    <circle cx="346" cy="244" r="14" fill="#ffe58a"/>
+    <circle cx="400" cy="164" r="18" fill="#fff6c8"/>
+  </g>
+
+  <path d="M256 104 L276 152 L328 156 L288 190 L300 242 L256 214 L212 242 L224 190 L184 156 L236 152 Z" fill="none" stroke="#d4af37" stroke-width="7" stroke-linejoin="round" opacity="0.42"/>
+  <text x="256" y="422" text-anchor="middle" font-family="Georgia, 'Noto Serif TC', serif" font-size="42" font-weight="700" fill="url(#gold)" letter-spacing="8">天樞</text>
+</svg>

@@ -1,4 +1,4 @@
-const DEFAULT_ADMIN_EMAIL = 'f1e2n5g@gmail.com';
+const DEFAULT_ADMIN_EMAIL = 'OWNER_EMAIL';
 
 export function adminEmails(env) {
   return String(env.ADMIN_EMAILS || DEFAULT_ADMIN_EMAIL)
